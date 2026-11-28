@@ -4,8 +4,10 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { registerTerrainPivot } from "../terrain-conform.ts";
-import { addJoined, canopyGeometry, gardenPorcelain, growCanopy, placePieces, type Piece } from "./garden-meshes.ts";
-import { randomFrom } from "./landscape.ts";
+import { leafClusterGeometry, leafMaterial } from "./foliage.ts";
+import { addJoined, gardenPorcelain, growCanopy, placePieces, type Piece } from "./garden-meshes.ts";
+import { randomFrom } from "./noise.ts";
+import { cedarMaterial } from "./surface-textures.ts";
 import type { EnvironmentSettings } from "../../world/scene.ts";
 
 function hoop(radius: number, tube: number, y: number): TorusGeometry {
@@ -29,7 +31,7 @@ export function makeParkBench(): Group {
     ...Array.from({ length: 4 }, (_, index) =>
       new RoundedBoxGeometry(2.15, 0.087, 0.057, 2, 0.021).rotateX(-0.18).translate(0, 0.69 + index * 0.122, -0.347 - index * 0.044)),
   ];
-  addJoined(root, slats, new MeshPhysicalMaterial({ color: 0xa36e37, roughness: 0.53, clearcoat: 0.33 }));
+  addJoined(root, slats, cedarMaterial());
   return root;
 }
 
@@ -133,7 +135,7 @@ export function makeGardenCanopy(seed: number): Group {
     const radius = Math.sqrt(tree / 12) * 2.53;
     crowns.push(...growCanopy(random, Math.cos(angle) * radius, 3.49, Math.sin(angle) * radius * 0.67, 0.28 + random() * 0.33));
   }
-  root.userData.vegetation = [placePieces(root, canopyGeometry(), new MeshStandardMaterial({ roughness: 0.83 }), crowns)];
+  root.userData.vegetation = [placePieces(root, leafClusterGeometry(seed + 443, 43), leafMaterial(), crowns)];
   return root;
 }
 

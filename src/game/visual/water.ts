@@ -3,9 +3,13 @@ import {
   Object3D, RingGeometry, SphereGeometry, Vector3,
 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import { color, mix, positionGeometry, reflector, sin, smoothstep, uniform, vec2 } from "three/tsl";
+import {
+  atan, cameraPosition, color, cos, mix, modelWorldMatrix, positionGeometry, positionWorld,
+  reflector, sin, smoothstep, uniform, vec2, vec3, vec4,
+} from "three/tsl";
 import type { EnvironmentSettings } from "../../world/scene.ts";
-import { pond, randomFrom, shoreRadius } from "./landscape.ts";
+import { pond, shoreRadius } from "./landscape.ts";
+import { randomFrom } from "./noise.ts";
 
 function pondSurface(): BufferGeometry {
   const count = 144;
@@ -28,38 +32,59 @@ export function makeWater(): Group {
   const root = new Group();
   const clock = uniform(0);
   const movement = uniform(0.65);
-  const reflective = uniform(0.54);
+  const reflective = uniform(0.91);
   const pondColor = uniform(new Color(0x18a5be));
+  const sunDirection = uniform(new Vector3());
+  const sunColor = uniform(new Color());
   const position = positionGeometry.xy;
   const u = position.x;
   const v = position.y;
   const t = clock.mul(movement);
-  const waveU = sin(u.mul(2.97).add(v.mul(1.95)).add(t.mul(1.2)));
-  const waveV = sin(v.mul(4.08).sub(u.mul(1.12)).sub(t.mul(1.08)));
-  const displacement = waveU.mul(waveV);
-  const drift = sin(u.mul(0.41).add(v.mul(0.56)).add(t.mul(0.45))).mul(0.5).add(0.5);
-  const streak = sin(u.mul(7.4).add(v.mul(2.7)).add(waveV.mul(1.2)).sub(t.mul(1.5)));
-  const caustic = smoothstep(0.65, 1, waveU.mul(0.53).add(waveV.mul(0.47)).abs()).mul(drift);
-  const radius = vec2(u.div(pond.width), v.div(pond.depth)).length();
-  const nearEdge = smoothstep(0.48, 1.03, radius);
-  const shallow = pondColor.rgb.add(color(0x3caa83).mul(nearEdge.mul(0.53)));
-  const surface = shallow.add(color(0x80d7c9).mul(caustic.mul(0.18))).add(streak.mul(0.005));
+  const gust = sin(u.mul(0.23).add(v.mul(0.37)).add(t.mul(0.33)));
+  const swell = u.mul(0.91).add(v.mul(1.41)).add(t.mul(1.23)).add(gust.mul(0.69));
+  const wave = v.mul(1.91).sub(u.mul(2.37)).sub(t.mul(1.71)).add(sin(swell).mul(0.37)).add(gust.mul(0.76));
+  const ripple = u.mul(4.16).add(v.mul(0.65)).add(t.mul(2.2)).add(sin(wave).mul(0.41));
+  const fine = sin(v.mul(4.6).sub(u.mul(2.8)).sub(t.mul(2.7)));
+  const slopeX = cos(swell).mul(0.032).sub(cos(wave).mul(0.057)).add(cos(ripple).mul(0.042));
+  const slopeY = cos(swell).mul(0.050).add(cos(wave).mul(0.046)).add(fine.mul(0.029));
+  const localNormal = vec4(slopeX.negate(), slopeY.negate(), 1, 0);
+  const normal = modelWorldMatrix.mul(localNormal).xyz.normalize();
+  const eye = cameraPosition.sub(positionWorld).normalize();
+  const facing = normal.dot(eye).clamp(0, 1);
+  const fresnel = facing.oneMinus().pow(5).mul(0.83).add(0.14);
+
+  const pondUV = vec2(u.div(pond.width), v.div(pond.depth));
+  const azimuth = atan(pondUV.y.negate(), pondUV.x);
+  const shore = sin(azimuth.mul(3).add(0.8)).mul(0.08).add(cos(azimuth.mul(5).sub(1.2)).mul(0.035)).add(1);
+  const basin = pondUV.length().div(shore);
+  const shallows = smoothstep(0.61, 1.025, basin);
+  const caustics = smoothstep(0.78, 1.48, sin(wave).add(cos(ripple.mul(0.85))).abs())
+    .mul(smoothstep(0.70, 0.995, basin)).mul(facing);
+  const surface = mix(pondColor.rgb, color(0x55b697), shallows.mul(0.68))
+    .add(color(0xb0e6aa).mul(caustics.mul(0.10)));
 
   const material = new MeshBasicNodeMaterial({ toneMapped: true });
   const water = new Mesh(pondSurface(), material);
   water.rotation.x = -Math.PI / 2;
-  const mirror = reflector({ resolutionScale: 0.4, bounces: false, samples: 0 });
-  mirror.uvNode = mirror.uvNode!.add(vec2(displacement.mul(0.0028), waveV.mul(0.0019)));
+  const mirror = reflector({ resolutionScale: 0.42, bounces: false, samples: 0 });
+  mirror.uvNode = mirror.uvNode!.add(vec2(slopeX, slopeY).mul(0.035));
   water.add(mirror.target);
-  const reflectionWeight = reflective.mul(smoothstep(0.27, 0.98, radius).oneMinus().mul(0.34).add(0.49));
-  material.colorNode = mix(surface, mirror.rgb.mul(color(0xdff9f9)), reflectionWeight);
+  const reflectionWeight = fresnel.mul(reflective).min(0.94);
+  const halfAngle = sunDirection.add(eye).normalize();
+  const glint = normal.dot(halfAngle).max(0).pow(218);
+  material.colorNode = mix(surface, mirror.rgb.mul(color(0xeaf6f2)), reflectionWeight)
+    .add(sunColor.mul(glint.mul(0.29)));
   material.addEventListener("dispose", () => mirror.dispose());
   root.add(water);
   root.userData.artUpdate = (time: number, settings: EnvironmentSettings) => {
     clock.value = time;
     movement.value = settings.waterMotion;
-    reflective.value = Math.min(0.85, settings.reflections * 0.53);
+    reflective.value = settings.reflections;
     pondColor.value.set(settings.waterColor);
+    const azimuth = settings.sunAzimuth * Math.PI / 180;
+    const elevation = settings.sunElevation * Math.PI / 180;
+    sunDirection.value.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
+    sunColor.value.set(settings.sunColor).multiplyScalar(settings.sunIntensity);
   };
   return root;
 }

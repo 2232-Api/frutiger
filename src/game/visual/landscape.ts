@@ -1,24 +1,15 @@
 import {
-  BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, DataTexture, DoubleSide,
-  Euler, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry,
-  RepeatWrapping, RGBAFormat, SphereGeometry, UnsignedByteType, Vector3,
+  BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Euler, Group, InstancedMesh,
+  Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, Vector3,
 } from "three";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import { positionGeometry, positionLocal, sin, uniform, vec3 } from "three/tsl";
 import { instanceAnchor, registerTerrainAnchors } from "../terrain-conform.ts";
+import { branchingTrunk, leafClusterGeometry, leafMaterial } from "./foliage.ts";
+import { randomFrom, smooth, surfaceNoise } from "./noise.ts";
+import { pavingMaterial, turfMaterial } from "./surface-textures.ts";
 
 export const pond = { x: -2, z: -11, width: 25, depth: 18, level: -0.46 };
-
-export function randomFrom(seed: number): () => number {
-  let value = seed >>> 0;
-  return () => {
-    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
-    return value / 4294967296;
-  };
-}
-
-export function smooth(low: number, high: number, value: number): number {
-  const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
-  return t * t * (3 - 2 * t);
-}
 
 export function shoreRadius(angle: number): number {
   return 1 + 0.08 * Math.sin(angle * 3 + 0.8) + 0.035 * Math.cos(angle * 5 - 1.2);
@@ -48,34 +39,6 @@ export function landHeight(x: number, z: number): number {
   return basin + smooth(1.025, 1.56, edge) * (rollingHills + texture);
 }
 
-function makeTurfTexture(seed: number): DataTexture {
-  const dimension = 128;
-  const random = randomFrom(seed);
-  const pixels = new Uint8Array(dimension * dimension * 4);
-  for (let y = 0; y < dimension; y += 1) {
-    for (let x = 0; x < dimension; x += 1) {
-      const u = x / dimension * Math.PI * 2;
-      const v = y / dimension * Math.PI * 2;
-      const thatch = 0.11 * Math.sin(u * 23 + v * 13) * Math.cos(v * 21 - u * 17);
-      const shade = 0.065 * Math.sin(u * 4 - v * 3) * Math.sin(v * 4 + u * 2);
-      const value = 224 + 255 * (thatch + shade + (random() - 0.5) * 0.15);
-      const i = (y * dimension + x) * 4;
-      pixels[i] = Math.min(255, value);
-      pixels[i + 1] = Math.min(255, value + 4);
-      pixels[i + 2] = Math.min(255, value);
-      pixels[i + 3] = 255;
-    }
-  }
-  const texture = new DataTexture(pixels, dimension, dimension, RGBAFormat, UnsignedByteType);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(23, 20);
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 export function makeLandscape(seed: number): Group {
   const root = new Group();
   const geometry = new PlaneGeometry(240, 210, 132, 118);
@@ -83,27 +46,28 @@ export function makeLandscape(seed: number): Group {
   geometry.translate(0, 0, -29);
   const vertices = geometry.getAttribute("position");
   const colors = new Float32Array(vertices.count * 3);
-  const base = new Color(0x2d760d);
-  const sunlit = new Color(0x82ba24);
-  const distant = new Color(0x548e50);
-  const sand = new Color(0xbfbc72);
-  const below = new Color(0x3ba493);
+  const base = new Color(0x2f661d);
+  const sunlit = new Color(0x86a83b);
+  const distant = new Color(0x578356);
+  const sand = new Color(0xaf9c68);
+  const below = new Color(0x648d6a);
   const color = new Color();
   for (let i = 0; i < vertices.count; i += 1) {
     const x = vertices.getX(i);
     const z = vertices.getZ(i);
     const y = landHeight(x, z);
-    const n = Math.sin(x * 0.19 + z * 0.22) * Math.cos(z * 0.16 - x * 0.18) + 0.13 * Math.sin(x * 1.55 + z * 0.74);
+    const n = 0.73 * surfaceNoise(x * 0.12, z * 0.12, seed)
+      + 0.27 * surfaceNoise(x * 0.31, z * 0.31, seed + 61);
     vertices.setY(i, y);
-    color.copy(base).lerp(sunlit, 0.53 + n * 0.21 + smooth(0.3, 7, y) * 0.13);
-    color.lerp(distant, smooth(48, 115, Math.hypot(x, z + 5)) * 0.65);
-    color.lerp(sand, (1 - smooth(0.53, 1.038, shoreline(x, z))) * 0.7);
-    color.lerp(below, (1 - smooth(-1.45, -0.45, y)) * 0.8);
+    color.copy(base).lerp(sunlit, 0.28 + n * 0.61 + smooth(0.3, 7, y) * 0.11);
+    color.lerp(distant, smooth(45, 115, Math.hypot(x, z + 5)) * 0.60);
+    color.lerp(sand, (1 - smooth(0.98 + n * 0.02, 1.063 + n * 0.035, shoreline(x, z))) * 0.85);
+    color.lerp(below, (1 - smooth(-1.8, -0.55, y)) * 0.68);
     color.toArray(colors, i * 3);
   }
   geometry.setAttribute("color", new BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  const terrain = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 0.93, map: makeTurfTexture(seed) }));
+  const terrain = new Mesh(geometry, turfMaterial(seed));
   terrain.receiveShadow = true;
   root.add(terrain);
   return root;
@@ -123,14 +87,17 @@ const promenadePoints = new CatmullRomCurve3([
   new Vector3(34.15, 0, -19.5), new Vector3(38.25, 0, -24.7), new Vector3(43.5, 0, -29.5),
 ]).getSpacedPoints(90);
 
-function ribbon(width: number, yOffset: number, color: number, line = false, points = pathPoints): Mesh {
+function ribbon(width: number, yOffset: number, color: number, line = false, points = pathPoints, paved = false): Mesh {
   const vertices: number[] = [];
   const indices: number[] = [];
+  const uvs: number[] = [];
   const across = 5;
+  let distance = 0;
   for (let i = 0; i < points.length; i += 1) {
     const point = points[i]!;
     const before = points[Math.max(0, i - 1)]!;
     const after = points[Math.min(points.length - 1, i + 1)]!;
+    distance += before.distanceTo(point);
     const length = Math.hypot(after.x - before.x, after.z - before.z);
     const normalX = (after.z - before.z) / length;
     const normalZ = -(after.x - before.x) / length;
@@ -142,6 +109,7 @@ function ribbon(width: number, yOffset: number, color: number, line = false, poi
       const startBlend = points === promenadePoints ? 0.1 * (1 - smooth(0, 9, i)) : 0;
       const y = Math.max(landHeight(x, z), 0.05 + bridge * 0.24) + yOffset - startBlend;
       vertices.push(x, y, z);
+      uvs.push(j / across, distance / 3.8);
       if (i < points.length - 1 && j < across) {
         if (line && points === promenadePoints && i < 7) continue;
         const index = i * (across + 1) + j;
@@ -152,16 +120,18 @@ function ribbon(width: number, yOffset: number, color: number, line = false, poi
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(vertices), 3));
+  geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uvs), 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, roughness: 0.78 }));
+  const mesh = new Mesh(geometry, paved ? pavingMaterial(color) : new MeshStandardMaterial({ color, roughness: 0.78 }));
   mesh.receiveShadow = true;
   return mesh;
 }
 
 export function makeWalkway(): Group {
   const root = new Group();
-  root.add(ribbon(3.45, 0.13, 0x9aaf78), ribbon(3.17, 0.17, 0xf6efd6), ribbon(0.025, 0.18, 0x9fbcad, true));
+  root.add(ribbon(3.45, 0.13, 0x9aaf78),
+    ribbon(3.17, 0.17, 0xf0ecdd, false, pathPoints, true), ribbon(0.025, 0.18, 0x9fbcad, true));
   return root;
 }
 
@@ -169,7 +139,7 @@ export function makePromenade(): Group {
   const root = new Group();
   root.add(
     ribbon(3.56, 0.19, 0x9aaf78, false, promenadePoints),
-    ribbon(3.32, 0.225, 0xf6efd6, false, promenadePoints),
+    ribbon(3.32, 0.225, 0xf0ecdd, false, promenadePoints, true),
     ribbon(0.033, 0.238, 0x6caaa9, true, promenadePoints),
   );
   return root;
@@ -179,24 +149,43 @@ function nearPath(x: number, z: number): boolean {
   return pathPoints.some((point) => (x - point.x) ** 2 + (z - point.z) ** 2 < 3.45);
 }
 
-const bladeMaterial = () => new MeshStandardMaterial({ roughness: 0.92, side: DoubleSide });
+function grassMaterial(root: Group): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.9, side: DoubleSide, vertexColors: true });
+  const time = uniform(0);
+  const gust = sin(positionLocal.x.mul(0.47).add(positionLocal.z.mul(0.32)).add(time.mul(1.42)));
+  const ripple = sin(positionLocal.z.mul(0.95).sub(positionLocal.x.mul(0.69)).add(time.mul(2.17)));
+  const flexibility = positionGeometry.y.pow(2).mul(0.11);
+  material.positionNode = positionLocal.add(vec3(gust.mul(flexibility), 0, ripple.mul(flexibility).mul(0.67)));
+  root.userData.artUpdate = (elapsed: number) => { time.value = elapsed; };
+  return material;
+}
 
-function bladeGeometry(): BufferGeometry {
+function bladeGeometry(reed = false): BufferGeometry {
   const vertices: number[] = [];
   const indices: number[] = [];
-  const strands = [{ x: -0.035, lean: -0.13, yaw: 0.3 }, { x: 0.025, lean: 0.2, yaw: 1.8 }];
-  for (const { x, lean, yaw } of strands) {
+  const colors: number[] = [];
+  const strands = [
+    { x: -0.070, z: -0.026, lean: -0.27, yaw: 0.22, height: 0.62 },
+    { x: 0.002, z: 0.025, lean: 0.23, yaw: 2.15, height: 0.89 },
+    { x: 0.057, z: -0.017, lean: 0.27, yaw: 0.92, height: 0.72 },
+    { x: 0.014, z: 0.054, lean: 0.32, yaw: 3.45, height: 0.55 },
+  ];
+  const segments = reed ? 3 : 2;
+  for (const { x, z, lean, yaw, height } of (reed ? strands : strands.slice(0, 3))) {
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
     const first = vertices.length / 3;
-    for (let point = 0; point < 4; point += 1) {
-      const t = point / 3;
+    for (let point = 0; point <= segments; point += 1) {
+      const t = point / segments;
       const reach = lean * t * t;
-      const width = 0.029 * (1 - t * 0.96);
-      const height = (0.72 + x * 1.7) * t;
+      const width = (reed ? 0.026 : 0.018) * (1 - t * 0.98);
       vertices.push(
-        x + Math.cos(yaw) * (reach - width), height, Math.sin(yaw) * (reach - width),
-        x + Math.cos(yaw) * (reach + width), height, Math.sin(yaw) * (reach + width),
+        x + cos * reach - sin * width, height * t, z + sin * reach + cos * width,
+        x + cos * reach + sin * width, height * t, z + sin * reach - cos * width,
       );
-      if (point < 3) {
+      const shade = 0.30 + t * 0.71;
+      colors.push(shade, shade * 0.92, shade * 0.71, shade * 0.91, shade * 0.87, shade * 0.65);
+      if (point < segments) {
         const i = first + point * 2;
         indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
       }
@@ -204,6 +193,7 @@ function bladeGeometry(): BufferGeometry {
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(vertices), 3));
+  geometry.setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -221,13 +211,13 @@ export function makeMeadow(seed: number): Group {
   const root = new Group();
   const random = randomFrom(seed);
   const fields: Field[] = [
-    { x: 29, z: 27, width: 38, depth: 45, density: 4800 },
-    { x: 0, z: 26, width: 35, depth: 37, density: 2200 },
-    { x: -20, z: 4, width: 25, depth: 27, density: 1700 },
-    { x: 4, z: 10, width: 39, depth: 13, density: 1450 },
-    { x: -9, z: -37, width: 53, depth: 12, density: 1600 },
+    { x: 29, z: 27, width: 38, depth: 45, density: 5900 },
+    { x: 0, z: 26, width: 35, depth: 37, density: 2550 },
+    { x: -20, z: 4, width: 25, depth: 27, density: 2500 },
+    { x: 5, z: 9.8, width: 38, depth: 13, density: 2700 },
+    { x: -9, z: -37, width: 53, depth: 12, density: 2100 },
   ];
-  const grass = new InstancedMesh(bladeGeometry(), bladeMaterial(), 15000);
+  const grass = new InstancedMesh(bladeGeometry(), grassMaterial(root), fields.reduce((count, field) => count + field.density, 0));
   const flowers = new InstancedMesh(new SphereGeometry(1, 7, 5), new MeshStandardMaterial({ roughness: 0.7 }), 440);
   const dummy = new Object3D();
   const color = new Color();
@@ -240,15 +230,14 @@ export function makeMeadow(seed: number): Group {
       const z = field.z + (random() - 0.5) * field.depth;
       const y = landHeight(x, z);
       if (y < -0.08 || nearPath(x, z) || (x > -1 && x < 17 && z > -22 && z < -4)) continue;
-      const patch = (Math.sin(x * 0.38 + z * 0.2) + Math.cos(z * 0.72 - x * 0.12)) * 0.25 + 0.5;
-      if (patch < 0.12 && random() < 0.57) continue;
-      const size = 0.19 + random() * (0.29 + patch * 0.45);
+      const patch = surfaceNoise(x * 0.41, z * 0.37, seed);
+      const size = 0.12 + random() * (0.24 + patch * 0.27);
       dummy.position.set(x, y + 0.015, z);
       dummy.rotation.set(0, random() * Math.PI * 2, (random() - 0.5) * 0.33);
-      dummy.scale.set(size * (1.4 + random()), size, size * 1.28);
+      dummy.scale.set(size * (1.15 + random()), size, size * 1.28);
       dummy.updateMatrix();
       grass.setMatrixAt(bladeCount, dummy.matrix);
-      grass.setColorAt(bladeCount, color.setHSL(0.236 + random() * 0.059, 0.58 + random() * 0.23, 0.135 + random() * 0.14));
+      grass.setColorAt(bladeCount, color.setHSL(0.208 + random() * 0.073, 0.45 + random() * 0.24, 0.20 + random() * 0.18));
       bladeCount += 1;
       if (flowerCount < 440 && random() > 0.955 && z > 10) {
         flowersByBlade.set(bladeCount - 1, flowerCount);
@@ -277,29 +266,13 @@ export function makeMeadow(seed: number): Group {
   return root;
 }
 
-function crownGeometry(woodland: boolean): BufferGeometry {
-  const geometry = new SphereGeometry(1, woodland ? 14 : 22, woodland ? 9 : 16);
-  const vertices = geometry.getAttribute("position");
-  for (let i = 0; i < vertices.count; i += 1) {
-    const x = vertices.getX(i);
-    const y = vertices.getY(i);
-    const z = vertices.getZ(i);
-    const bumps = 1 + 0.045 * Math.sin(x * 7 + y * 4) * Math.sin(z * 5 - y * 3) + 0.019 * Math.cos(x * 12 + z * 8);
-    vertices.setXYZ(i, x * bumps, y * (bumps - x * 0.08), z * bumps);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 export function makeGrove(seed: number, woodland: boolean): Group {
   const root = new Group();
   const random = randomFrom(seed);
   const count = woodland ? 9 : 6;
-  const canopies = new InstancedMesh(
-    crownGeometry(woodland), new MeshStandardMaterial({ roughness: 0.85 }), count * 7,
-  );
+  const canopies = new InstancedMesh(leafClusterGeometry(seed + 1159, woodland ? 34 : 86), leafMaterial(), count * 7);
   const trunks = new InstancedMesh(
-    new ConeGeometry(1, 1, 8), new MeshStandardMaterial({ color: 0x63533a, roughness: 0.93 }), count,
+    branchingTrunk(seed + 989), new MeshStandardMaterial({ color: 0x665844, roughness: 0.93 }), count,
   );
   const dummy = new Object3D();
   const color = new Color();
@@ -329,7 +302,8 @@ export function makeGrove(seed: number, woodland: boolean): Group {
       dummy.rotation.copy(new Euler(0.12, random() * 6.28, (random() - 0.5) * 0.5));
       dummy.updateMatrix();
       canopies.setMatrixAt(i * 7 + j, dummy.matrix);
-      canopies.setColorAt(i * 7 + j, color.setHSL(hue + random() * 0.017, 0.57 + random() * 0.19, 0.135 + random() * 0.19 + (1 - tier) * 0.10));
+      canopies.setColorAt(i * 7 + j, color.setHSL(hue + random() * 0.017,
+        0.48 + random() * 0.19, 0.18 + random() * 0.15 + (1 - tier) * 0.075));
     }
   }
   canopies.castShadow = !woodland;
@@ -345,7 +319,7 @@ export function makeGrove(seed: number, woodland: boolean): Group {
 export function makeReeds(seed: number): Group {
   const root = new Group();
   const random = randomFrom(seed);
-  const reeds = new InstancedMesh(bladeGeometry(), bladeMaterial(), 170);
+  const reeds = new InstancedMesh(bladeGeometry(true), grassMaterial(root), 170);
   const dummy = new Object3D();
   const color = new Color();
   for (let i = 0; i < reeds.count; i += 1) {
@@ -368,7 +342,21 @@ export function makeShoreStone(seed: number): Group {
   const root = new Group();
   const random = randomFrom(seed + 8810);
   const geometry = new SphereGeometry(1, 11, 8);
-  const material = new MeshStandardMaterial({ roughness: 0.6, metalness: 0.04 });
+  const vertices = geometry.getAttribute("position");
+  const tints = new Float32Array(vertices.count * 3);
+  for (let i = 0; i < vertices.count; i += 1) {
+    const x = vertices.getX(i);
+    const y = vertices.getY(i);
+    const z = vertices.getZ(i);
+    const mineral = surfaceNoise(x * 3.8 + y * 2.3, z * 4.5 + y * 1.6, seed);
+    const facets = 0.91 + mineral * 0.16;
+    vertices.setXYZ(i, x * facets, y * (facets + z * 0.12), z * (facets - x * 0.09));
+    const value = 0.67 + mineral * 0.33;
+    tints.set([value, value * 0.98, value * 0.92], i * 3);
+  }
+  geometry.setAttribute("color", new BufferAttribute(tints, 3));
+  geometry.computeVertexNormals();
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
   const stone = new InstancedMesh(geometry, material, 146);
   const dummy = new Object3D();
   const shade = new Color();
@@ -388,7 +376,7 @@ export function makeShoreStone(seed: number): Group {
     dummy.scale.set(radius * (1 + random() * 0.47), radius * (0.43 + random() * 0.24), radius);
     dummy.updateMatrix();
     stone.setMatrixAt(placed, dummy.matrix);
-    shade.setHSL(0.132 + random() * 0.06, 0.06 + random() * 0.13, 0.25 + random() * 0.28);
+    shade.setHSL(0.085 + random() * 0.084, 0.04 + random() * 0.14, 0.19 + random() * 0.29);
     stone.setColorAt(placed, shade);
     placed += 1;
   }

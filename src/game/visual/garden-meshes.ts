@@ -1,5 +1,5 @@
 import {
-  Color, Group, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, SphereGeometry,
+  Color, Group, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D,
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -68,18 +68,4 @@ export function growCanopy(
       color: new Color().setHSL(tint + random() * 0.027, 0.58 + random() * 0.25, 0.18 + random() * 0.19),
     };
   });
-}
-
-export function canopyGeometry(): SphereGeometry {
-  const geometry = new SphereGeometry(1, 12, 8);
-  const vertices = geometry.getAttribute("position");
-  for (let i = 0; i < vertices.count; i += 1) {
-    const x = vertices.getX(i);
-    const y = vertices.getY(i);
-    const z = vertices.getZ(i);
-    const contour = 1 + 0.084 * Math.sin(x * 8 + y * 5) * Math.cos(z * 8 - y * 7);
-    vertices.setXYZ(i, x * contour, y * contour, z * contour);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
 }

@@ -50,7 +50,7 @@ export class GameRuntime {
   private readonly renderer: WebGPURenderer;
   private readonly container: HTMLElement;
   private readonly sun = new DirectionalLight();
-  private readonly fill = new HemisphereLight(0xd4efff, 0x658747, 1.13);
+  private readonly fill = new HemisphereLight(0xd4efff, 0x9b9075, 0.98);
   private readonly models = new ModelLibrary();
   private readonly terrain = new TerrainConformer();
   private readonly root = new Group();
@@ -99,6 +99,7 @@ export class GameRuntime {
     this.sun.shadow.camera.top = 42;
     this.sun.shadow.camera.bottom = -42;
     this.sun.shadow.camera.far = 135;
+    this.sun.shadow.radius = 2;
     this.sun.shadow.normalBias = 0.035;
     this.sun.shadow.bias = -0.00012;
     this.scene.add(this.root, this.fill, this.sun, this.sun.target);
@@ -209,7 +210,7 @@ export class GameRuntime {
     );
     this.sun.color.set(settings.sunColor);
     this.sun.shadow.needsUpdate = true;
-    this.fill.color.set(settings.skyColor).lerp(this.sun.color, 0.5);
+    this.fill.color.set(settings.skyColor).lerp(this.sun.color, 0.65);
     this.sun.intensity = settings.sunIntensity;
     this.renderer.toneMappingExposure = settings.exposure;
     this.glow.strength.value = settings.bloom;

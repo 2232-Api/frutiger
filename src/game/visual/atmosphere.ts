@@ -1,58 +1,68 @@
 import {
-  BackSide, Color, DataTexture, EquirectangularReflectionMapping, Fog, Group, LinearFilter,
+  BackSide, Color, DataTexture, EquirectangularReflectionMapping, Fog, Group, LinearFilter, LinearMipmapLinearFilter,
   Mesh, MeshBasicMaterial, PlaneGeometry, RGBAFormat, Scene, SphereGeometry, SRGBColorSpace,
   UnsignedByteType, Vector3,
 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { color, mix, positionLocal, smoothstep, uniform, vec3 } from "three/tsl";
 import type { EnvironmentSettings } from "../../world/scene.ts";
-import { randomFrom, smooth } from "./landscape.ts";
+import { randomFrom, smooth, surfaceNoise } from "./noise.ts";
 
 function cloudTexture(seed: number): DataTexture {
   const random = randomFrom(seed);
   const width = 384;
-  const height = 160;
+  const height = 176;
   const bytes = new Uint8Array(width * height * 4);
-  const puffs = Array.from({ length: 17 }, (_, index) => {
-    const x = 0.16 + index / 16 * 0.68;
-    const mound = Math.exp(-((x - 0.48) ** 2) * 17);
+  const densityField = new Float32Array(width * height);
+  const peak = 0.43 + random() * 0.18;
+  const puffs = Array.from({ length: 22 }, (_, index) => {
+    const x = 0.12 + index / 21 * 0.76 + (random() - 0.5) * 0.035;
+    const mound = Math.exp(-((x - peak) ** 2) * 18);
+    const high = random() * 0.19 + mound * 0.26;
+    const y = 0.29 + high * 0.87;
     return {
       x,
-      y: 0.36 + mound * 0.16 + (random() - 0.5) * 0.155,
-      rx: 0.048 + random() * 0.044,
-      ry: 0.14 + mound * 0.17 + random() * 0.087,
-      density: 0.67 + random() * 0.30,
+      y,
+      rx: 0.041 + random() * 0.039 + mound * 0.021,
+      ry: Math.min(0.105 + high * 0.51 + random() * 0.062, 0.945 - y),
+      density: 0.57 + random() * 0.43,
     };
   });
   for (let y = 0; y < height; y += 1) {
     const v = (y + 0.5) / height;
     for (let x = 0; x < width; x += 1) {
       const u = (x + 0.5) / width;
+      const turbulence = surfaceNoise(u * 35, v * 17, seed) - 0.5;
+      const detail = surfaceNoise(u * 99, v * 56, seed + 447) - 0.5;
+      const warpU = u + turbulence * 0.017 + detail * 0.005;
+      const warpV = v + turbulence * 0.034 + detail * 0.014;
       let mass = 0;
-      let high = 0;
       for (const puff of puffs) {
-        const distance = ((u - puff.x) / puff.rx) ** 2 + ((v - puff.y) / puff.ry) ** 2;
-        const density = Math.max(0, 1 - distance) * puff.density;
-        mass += density * 0.8;
-        high = Math.max(high, density);
+        const distance = ((warpU - puff.x) / puff.rx) ** 2 + ((warpV - puff.y) / puff.ry) ** 2;
+        mass += smooth(0, 0.9, 1 - distance) * puff.density;
       }
-      const noise = Math.sin(u * 112 + v * 46) * Math.cos(v * 112 - u * 105) * 0.007 +
-        Math.sin(u * 42 - v * 25) * Math.cos(v * 28 + u * 28) * 0.043;
-      const alpha = smooth(0.015, 0.53, mass + high * 0.36 + noise * Math.min(1, mass * 10));
-      const sunlight = smooth(0.2, 0.74, v + noise + high * 0.14) * 0.29;
-      const blueShadow = 1 - smooth(0.11, 0.66, v + noise - mass * 0.016);
-      const brightness = Math.min(1, 0.89 + sunlight - blueShadow * 0.11);
-      const offset = (y * width + x) * 4;
-      bytes[offset] = Math.floor(255 * brightness * (1 - blueShadow * 0.08));
-      bytes[offset + 1] = Math.floor(255 * brightness * (1 - blueShadow * 0.024));
-      bytes[offset + 2] = Math.floor(255 * Math.min(1, brightness + blueShadow * 0.11));
-      bytes[offset + 3] = Math.floor(255 * alpha);
+      densityField[y * width + x] = mass;
+    }
+  }
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = y * width + x;
+      const mass = densityField[index]!;
+      const sunward = densityField[Math.min(y + 11, height - 1) * width + Math.max(x - 12, 0)]!;
+      const litEdge = 1 - smooth(0.12, 1.53, sunward);
+      const sunlight = Math.min(1, 0.26 + smooth(0.25, 0.85, y / height) * 0.57 + litEdge * 0.31);
+      const alpha = (1 - Math.exp(-mass * 3.7)) * smooth(0.015, 0.18, mass);
+      bytes[index * 4] = (0.64 + sunlight * 0.36) * 255;
+      bytes[index * 4 + 1] = (0.70 + sunlight * 0.30) * 255;
+      bytes[index * 4 + 2] = (0.78 + sunlight * 0.20) * 255;
+      bytes[index * 4 + 3] = alpha * 255;
     }
   }
   const texture = new DataTexture(bytes, width, height, RGBAFormat, UnsignedByteType);
   texture.colorSpace = SRGBColorSpace;
-  texture.minFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
   texture.magFilter = LinearFilter;
+  texture.generateMipmaps = true;
   texture.needsUpdate = true;
   return texture;
 }
@@ -89,7 +99,7 @@ function daylightTexture(): DataTexture {
 
 export function createAtmosphere(scene: Scene, seed: number) {
   const root = new Group();
-  root.name = "Benchmark atmosphere";
+  root.name = "Garden atmosphere";
   const fog = new Fog(0xcdeff5, 36, 132);
   scene.fog = fog;
   const environment = daylightTexture();
@@ -100,10 +110,10 @@ export function createAtmosphere(scene: Scene, seed: number) {
   const sunDirection = uniform(new Vector3(-0.7, 0.65, -0.2));
   const skyMaterial = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false, toneMapped: false });
   const skyDirection = positionLocal.normalize();
-  const skyGradient = mix(horizonColor, skyColor, smoothstep(-0.09, 0.32, skyDirection.y));
-  const halo = smoothstep(0.83, 0.999, skyDirection.dot(sunDirection));
+  const skyGradient = mix(horizonColor, skyColor, smoothstep(-0.07, 0.47, skyDirection.y).pow(0.73));
+  const halo = smoothstep(0.73, 0.999, skyDirection.dot(sunDirection));
   const sunCore = smoothstep(0.99945, 0.9999, skyDirection.dot(sunDirection));
-  skyMaterial.colorNode = mix(mix(skyGradient, color(0xffebbd), halo.mul(0.18)), vec3(1.0, 0.96, 0.8), sunCore);
+  skyMaterial.colorNode = mix(mix(skyGradient, color(0xffefd7), halo.mul(0.22)), vec3(1.0, 0.96, 0.86), sunCore);
   const sky = new Mesh(new SphereGeometry(172, 46, 28), skyMaterial);
   sky.renderOrder = -100;
   root.add(sky);

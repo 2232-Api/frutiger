@@ -4,9 +4,10 @@ import {
   TubeGeometry, Vector2, Vector3,
 } from "three";
 import { registerTerrainPivot } from "../terrain-conform.ts";
-import { addJoined, canopyGeometry, gardenPorcelain, growCanopy, joinPieces, placePieces, type Piece } from "./garden-meshes.ts";
+import { leafClusterGeometry, leafMaterial } from "./foliage.ts";
+import { addJoined, gardenPorcelain, growCanopy, joinPieces, placePieces, type Piece } from "./garden-meshes.ts";
 import { paneGlass, solidGlass } from "./glass.ts";
-import { randomFrom } from "./landscape.ts";
+import { randomFrom } from "./noise.ts";
 
 const fullTurn = Math.PI * 2;
 
@@ -31,9 +32,9 @@ function foundation(root: Group, radius: number, landing: number): void {
   ], gardenPorcelain());
 }
 
-function populateTerraces(root: Group, ground: BufferGeometry, terraces: Piece[], canopies: Piece[], trunks: Piece[]): void {
+function populateTerraces(root: Group, seed: number, ground: BufferGeometry, terraces: Piece[], canopies: Piece[], trunks: Piece[]): void {
   placePieces(root, ground, new MeshStandardMaterial({ color: 0x578d24, roughness: 0.89 }), terraces);
-  const foliage = placePieces(root, canopyGeometry(), new MeshStandardMaterial({ roughness: 0.81 }), canopies, false);
+  const foliage = placePieces(root, leafClusterGeometry(seed + 843, 24), leafMaterial(), canopies, false);
   const stems = placePieces(
     root, new CylinderGeometry(0.43, 1, 1, 6), new MeshStandardMaterial({ color: 0x655740 }), trunks, false,
   );
@@ -133,7 +134,7 @@ export function makeTerraceTower(seed: number): Group {
   placePieces(root, profile(shell), glazing, decks, false);
   placePieces(root, profile([[0.95, 0.27], [0.992, 0.28], [1.011, 0.37], [1.0, 0.47], [0.965, 0.51], [0, 0.51]]), gardenPorcelain(), decks);
   placePieces(root, shellSeams(), new MeshStandardMaterial({ color: 0x9fbfc5, metalness: 0.32, roughness: 0.34 }), decks, false);
-  populateTerraces(root, new CylinderGeometry(1, 1, 1, 40), lawns, canopies, trunks);
+  populateTerraces(root, seed, new CylinderGeometry(1, 1, 1, 40), lawns, canopies, trunks);
 
   const crown = new Mesh(new SphereGeometry(1, 28, 16), solidGlass(0.55));
   crown.position.set(0, 29.6, 0);
@@ -178,7 +179,7 @@ export function makeLanternTower(seed: number): Group {
     const radius = 3.99 + (random() - 0.5) * 1.5;
     terraceTree(random, canopies, trunks, Math.sin(angle) * radius, 28, Math.cos(angle) * radius, 0.68 + random() * 0.51);
   }
-  populateTerraces(root, new CylinderGeometry(1, 1, 1, 40), lawns, canopies, trunks);
+  populateTerraces(root, seed, new CylinderGeometry(1, 1, 1, 40), lawns, canopies, trunks);
   const lantern = new Mesh(new SphereGeometry(1, 22, 12), solidGlass(0.35));
   lantern.position.y = 28.27;
   lantern.scale.set(2.6, 0.84, 2.6);
