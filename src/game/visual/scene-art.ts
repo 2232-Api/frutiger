@@ -4,6 +4,7 @@ import { createAtmosphere } from "./atmosphere.ts";
 import { makeGrove, makeLandscape, makeMeadow, makePromenade, makeReeds, makeShoreStone, makeWalkway } from "./landscape.ts";
 import { makeFlowerPlanter, makeGardenCanopy, makeParkBench, makePetalFountain } from "./park-furnishings.ts";
 import { makePavilion } from "./pavilion.ts";
+import { makePinkImac } from "./pink-imac.ts";
 import { makeLanternTower, makeSkybridge, makeTerraceTower } from "./sky-gardens.ts";
 import { makeFloatingDetails, makeWater } from "./water.ts";
 
@@ -27,6 +28,7 @@ export function buildProceduralAsset(assetId: string, seed: number): Group {
     case "park-bench": return makeParkBench();
     case "flower-planter": return makeFlowerPlanter(seed);
     case "petal-fountain": return makePetalFountain();
+    case "pink-imac": return makePinkImac();
     default: throw new Error(`Unknown procedural asset ${assetId}`);
   }
 }

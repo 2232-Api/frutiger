@@ -211,6 +211,18 @@
       "license": "Original project asset",
       "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
       "status": "approved"
+    },
+    {
+      "id": "pink-imac",
+      "name": "Strawberry iMac",
+      "conformOnPlacement": true,
+      "kind": "procedural",
+      "category": "Decor",
+      "source": "src/game/visual/pink-imac.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original procedural model based on the user-supplied photograph of an Apple iMac G3.",
+      "status": "approved"
     }
   ],
   "runtimeAssets": [
