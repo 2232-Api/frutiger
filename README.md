@@ -4,11 +4,10 @@ Explore the garden benchmark at `/` or create a new scene variant in `/editor/`.
 
 ## Run locally
 
-Install Node `24.22.3`, then run the following from the repository root. On macOS, the Homebrew `node@24` binary lives under `$(brew --prefix node@24)/bin`.
+Use Node `24.22.3`, then run the following from the repository root. On macOS, the Homebrew `node@24` binary lives under `$(brew --prefix node@24)/bin`. If this checkout was prepared with a workspace-local Node install, add `.tools/node-v24.22.3-darwin-arm64/bin` to your `PATH`.
 
 ```sh
 npm ci
-npx playwright install chromium webkit
 npm run dev
 ```
 

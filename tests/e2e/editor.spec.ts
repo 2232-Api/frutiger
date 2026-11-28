@@ -68,24 +68,12 @@ test('place, transform, undo, preview, and exchange a scene as JSON', async ({ p
 });
 
 test('save an explicitly selected file and preserve edits when its contents change', async ({ page }) => {
-  await page.addInitScript(() => {
-    const key = 'test-editor-file';
-    const handle = {
-      name: 'benchmark-test.scene.json',
-      async getFile() {
-        return new File([sessionStorage.getItem(key) ?? ''], 'benchmark-test.scene.json', { type: 'application/json' });
-      },
-      async createWritable() {
-        let contents = '';
-        return {
-          async write(value: string | Blob) { contents = typeof value === 'string' ? value : await value.text(); },
-          async close() { sessionStorage.setItem(key, contents); },
-        };
-      },
-    };
-    Object.defineProperty(window, 'showOpenFilePicker', { value: async () => [handle] });
-    Object.defineProperty(window, 'showSaveFilePicker', { value: async () => handle });
-  });
+  const filename = 'benchmark-test.scene.json';
+  await page.addInitScript((name) => {
+    const handle = async (create: boolean) => (await navigator.storage.getDirectory()).getFileHandle(name, { create });
+    Object.defineProperty(window, 'showOpenFilePicker', { value: async () => [await handle(false)] });
+    Object.defineProperty(window, 'showSaveFilePicker', { value: () => handle(true) });
+  }, filename);
 
   await page.goto('/editor/?backend=webgl');
   await expect(page.getByTestId('editor-viewport').locator('canvas').first()).toBeVisible();
@@ -93,16 +81,26 @@ test('save an explicitly selected file and preserve edits when its contents chan
   const saveAs = page.getByRole('button', { name: 'Save As', exact: true });
   await expect(saveAs).toBeEnabled();
   await saveAs.click();
-  const fileContents = () => page.evaluate(() => sessionStorage.getItem('test-editor-file'));
-  await expect.poll(fileContents).not.toBeNull();
-  const firstSave = await fileContents();
-  expect(JSON.parse(firstSave!).version).toBe(1);
+  await expect(page.locator('#feedback')).toHaveText(`Saved ${filename}.`);
+  const fileContents = () => page.evaluate(async (fileName) => {
+    const handle = await (await navigator.storage.getDirectory()).getFileHandle(fileName);
+    return (await handle.getFile()).text();
+  }, filename);
+  expect(JSON.parse(await fileContents()).version).toBe(1);
+
+  await page.getByRole('button', { name: 'Open File', exact: true }).click();
+  await expect(page.locator('#feedback')).toHaveText(`Opened ${filename}.`);
 
   await tree.getByRole('button').first().click();
   const name = page.locator('#object-name');
   await name.fill(fixtureName);
   await name.press('Tab');
-  await page.evaluate(() => sessionStorage.setItem('test-editor-file', 'external edit'));
+  await page.evaluate(async (fileName) => {
+    const handle = await (await navigator.storage.getDirectory()).getFileHandle(fileName);
+    const stream = await handle.createWritable();
+    await stream.write('external edit');
+    await stream.close();
+  }, filename);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('#feedback')).toContainText(/changed outside|Save As/i);
   expect(await fileContents()).toBe('external edit');

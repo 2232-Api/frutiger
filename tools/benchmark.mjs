@@ -120,11 +120,11 @@ try {
   }
 
   const report = { createdAt: new Date().toISOString(), host: { platform: platform(), release: release(), architecture: arch(), cpu: cpus()[0]?.model }, browser: browser.version(), headless: values.headless, warmupMs: warmup, durationMs: duration, requestedBackend: values.backend, route: 'benchmark', viewport, browserErrors, results };
-  const output = new URL('../test-results/', import.meta.url);
+  const output = new URL('../artifacts/benchmark/', import.meta.url);
   await mkdir(output, { recursive: true });
   const filename = `benchmark-${values.backend}.json`;
   await writeFile(new URL(filename, output), `${JSON.stringify(report, null, 2)}\n`);
-  console.log(`Report saved to test-results/${filename}`);
+  console.log(`Report saved to artifacts/benchmark/${filename}`);
   if (browserErrors.length > 0) {
     console.error(browserErrors.join('\n'));
     process.exitCode = 1;

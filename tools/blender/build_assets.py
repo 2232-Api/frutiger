@@ -105,7 +105,8 @@ def blender_export(output):
     for name, (rgb, metalness, roughness, emissive) in FINISHES.items():
         material = bpy.data.materials.new(name)
         material.diffuse_color = (*rgb, 1.0)
-        material.use_nodes = True
+        if material.node_tree is None:
+            material.use_nodes = True
         shader = material.node_tree.nodes.get("Principled BSDF")
         shader.inputs["Base Color"].default_value = (*rgb, 1.0)
         shader.inputs["Metallic"].default_value = metalness

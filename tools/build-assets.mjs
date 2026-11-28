@@ -9,7 +9,9 @@ const { values } = parseArgs({ options: {
   output: { type: 'string' },
 } });
 const macExecutable = '/Applications/Blender.app/Contents/MacOS/Blender';
-const blender = process.env.BLENDER_BIN || (process.platform === 'darwin' && existsSync(macExecutable) ? macExecutable : 'blender');
+const localExecutable = fileURLToPath(new URL('../.tools/blender/Blender.app/Contents/MacOS/Blender', import.meta.url));
+const macBlender = process.platform === 'darwin' ? [macExecutable, localExecutable].find(existsSync) : undefined;
+const blender = process.env.BLENDER_BIN || macBlender || 'blender';
 const python = process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3');
 const script = fileURLToPath(new URL('./blender/build_assets.py', import.meta.url));
 const output = values.output ? resolve(values.output) : fileURLToPath(new URL('../public/game-assets/', import.meta.url));
