@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const gameWorldFilename = 'game.scene.json';
+
 const identifier = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
 const title = z.string().trim().min(1).max(100);
 const color = z.string().regex(/^#[a-fA-F0-9]{6}$/).transform((value) => value.toLowerCase());

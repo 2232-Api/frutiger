@@ -3,6 +3,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js";
 import rawRegistry from "../content/registry.json";
 import rawBenchmark from "../content/visual-benchmark.scene.json";
 import { createRuntime, type GameRuntime } from "../game/runtime";
+import { loadGameWorld, saveGameWorld } from "../game/world-file";
 import {
   formatScene,
   parseRegistry,
@@ -48,6 +49,7 @@ const ui = {
   preset: element("environment-preset", "select"),
   open: element("open-file", "button"),
   save: element("save-file", "button"),
+  saveOpened: element("save-opened-file", "button"),
   saveAs: element("save-as", "button"),
   import: element("import-file", "button"),
   export: element("export-file", "button"),
@@ -105,7 +107,8 @@ let placing: AssetRecord | undefined;
 let pending = false;
 let mode: TransformMode = "translate";
 let activeFile: SceneFile | undefined;
-let fileLabel = "Built-in benchmark";
+let gameWorldRevision: string | null = null;
+let fileLabel = "Game world";
 let savedScene = formatScene(benchmark);
 let pointerOrigin: { id: number; x: number; y: number; onGizmo: boolean } | undefined;
 let dragChanged = false;
@@ -154,11 +157,13 @@ async function runEdit(action: () => void | Promise<void>) {
 function refreshButtons() {
   const editing = !pending && Boolean(runtime) && !playRuntime;
   for (const control of [
-    ui.open, ui.save, ui.saveAs, ui.import, ui.export, ui.snap,
+    ui.open, ui.save, ui.saveOpened, ui.saveAs, ui.import, ui.export, ui.snap,
     ui.preset, ui.objectName, ...Object.values(modes),
   ]) {
     control.disabled = !editing;
   }
+  ui.saveOpened.hidden = !activeFile;
+  ui.saveOpened.title = activeFile ? `Save to ${activeFile.handle.name}` : "";
   ui.play.disabled = pending || !runtime;
   ui.undo.disabled = !editing || !history.canUndo;
   ui.redo.disabled = !editing || !history.canRedo;
@@ -651,6 +656,15 @@ async function saveFile(saveAs: boolean) {
   feedback(`Saved ${fileLabel}.`);
 }
 
+async function saveProjectWorld() {
+  if (!gameWorldRevision) throw new Error("Reload the editor to connect to the project game world.");
+  const contents = formatScene(history.current);
+  gameWorldRevision = await saveGameWorld(contents, gameWorldRevision);
+  fileLabel = "Game world";
+  savedScene = contents;
+  feedback("Saved game world.");
+}
+
 function updateModeLabels() {
   ui.play.textContent = playRuntime ? "Edit" : "Play";
   ui.mode.textContent = playRuntime ? "Play mode" : "Edit mode";
@@ -758,7 +772,8 @@ function setupActions() {
       if (file) await importScene(file.lastContents, file.handle.name, file);
     });
   });
-  ui.save.addEventListener("click", () => void runEdit(() => saveFile(false)));
+  ui.save.addEventListener("click", () => void runEdit(saveProjectWorld));
+  ui.saveOpened.addEventListener("click", () => void runEdit(() => saveFile(false)));
   ui.saveAs.addEventListener("click", () => void runEdit(() => saveFile(true)));
   ui.export.addEventListener("click", () => void runEdit(exportFile));
   window.addEventListener("keydown", (event) => {
@@ -780,7 +795,7 @@ function setupActions() {
       void runEdit(() => applyHistory(event.shiftKey ? "redo" : "undo"));
     } else if ((event.metaKey || event.ctrlKey) && key === "s") {
       event.preventDefault();
-      void runEdit(() => saveFile(event.shiftKey));
+      void runEdit(event.shiftKey ? () => saveFile(true) : saveProjectWorld);
     } else if (key === "delete" || key === "backspace") {
       event.preventDefault();
       void runEdit(deleteSelection);
@@ -810,6 +825,10 @@ async function start() {
   setupActions();
   refresh();
   try {
+    const { scene, revision } = await loadGameWorld();
+    history.reset(scene);
+    savedScene = formatScene(scene);
+    gameWorldRevision = revision;
     const backend = new URLSearchParams(location.search).get("backend") === "webgl" ? "webgl" : "auto";
     runtime = await createRuntime(ui.viewport, history.current, { mode: "editor", backend });
     setupGizmo(runtime);

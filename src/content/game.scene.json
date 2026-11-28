@@ -1,0 +1,504 @@
+{
+  "version": 1,
+  "id": "visual-benchmark",
+  "title": "The Glasswater Garden",
+  "seed": 61989,
+  "environment": {
+    "skyColor": "#8fbeff",
+    "fogColor": "#85e7ff",
+    "fogNear": 62,
+    "fogFar": 167,
+    "sunColor": "#ffd2a2",
+    "sunIntensity": 6.3379,
+    "sunAzimuth": 207.0469,
+    "sunElevation": 14,
+    "exposure": 0.93,
+    "waterColor": "#087f98",
+    "waterMotion": 0.67,
+    "reflections": 1.05,
+    "vegetation": 1,
+    "bloom": 0.095
+  },
+  "objects": [
+    {
+      "id": "terrain",
+      "name": "Rolling landscape",
+      "assetId": "rolling-landscape",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "water",
+      "name": "Clearwater pond",
+      "assetId": "clearwater-pond",
+      "position": [
+        -2,
+        -0.46,
+        -11
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "shorestone",
+      "name": "Lake edge stone",
+      "assetId": "shoreline-stone",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "pavilion",
+      "name": "Aurora pavilion",
+      "assetId": "aurora-pavilion",
+      "position": [
+        7,
+        0.08,
+        -13
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "walkway",
+      "name": "Ivory garden walk",
+      "assetId": "garden-walkway",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "meadow",
+      "name": "Wildflower meadow",
+      "assetId": "wildflower-meadow",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "bubbles",
+      "name": "Floating bubbles",
+      "assetId": "floating-bubbles",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "westbank-grove",
+      "name": "Westbank grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        -25.5,
+        0.67,
+        -4.2
+      ],
+      "rotation": [
+        0,
+        0.36,
+        0
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ]
+    },
+    {
+      "id": "bay-grove",
+      "name": "Bay grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        -15,
+        -0.392,
+        -28
+      ],
+      "rotation": [
+        0,
+        1.29,
+        0
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ]
+    },
+    {
+      "id": "overlook-grove",
+      "name": "Overlook grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        37,
+        1.192,
+        17
+      ],
+      "rotation": [
+        0,
+        0.69,
+        0
+      ],
+      "scale": [
+        1.22,
+        1.22,
+        1.22
+      ]
+    },
+    {
+      "id": "southbank-grove",
+      "name": "Southbank grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        0,
+        0.428,
+        11
+      ],
+      "rotation": [
+        0,
+        0.86,
+        0
+      ],
+      "scale": [
+        0.81,
+        0.81,
+        0.81
+      ]
+    },
+    {
+      "id": "midway-grove",
+      "name": "Lakeside grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        25.9,
+        0.74,
+        -6.5
+      ],
+      "rotation": [
+        0,
+        2.1,
+        0
+      ],
+      "scale": [
+        0.93,
+        0.93,
+        0.93
+      ]
+    },
+    {
+      "id": "west-woodland",
+      "name": "West woodland",
+      "assetId": "distant-woodland",
+      "position": [
+        -43,
+        5.39,
+        -26
+      ],
+      "rotation": [
+        0,
+        1.31,
+        0
+      ],
+      "scale": [
+        1.28,
+        1.28,
+        1.28
+      ]
+    },
+    {
+      "id": "north-woodland",
+      "name": "North woodland",
+      "assetId": "distant-woodland",
+      "position": [
+        -5,
+        6.33,
+        -54
+      ],
+      "rotation": [
+        0,
+        2.72,
+        0
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ]
+    },
+    {
+      "id": "far-north-woodland",
+      "name": "Far north woodland",
+      "assetId": "distant-woodland",
+      "position": [
+        31,
+        6.896,
+        -66
+      ],
+      "rotation": [
+        0,
+        0.29,
+        0
+      ],
+      "scale": [
+        1.53,
+        1.53,
+        1.53
+      ]
+    },
+    {
+      "id": "east-woodland",
+      "name": "East woodland",
+      "assetId": "distant-woodland",
+      "position": [
+        45,
+        8.149,
+        -47
+      ],
+      "rotation": [
+        0,
+        2.07,
+        0
+      ],
+      "scale": [
+        1.08,
+        1.08,
+        1.08
+      ]
+    },
+    {
+      "id": "outer-east-woodland",
+      "name": "Outer east woodland",
+      "assetId": "distant-woodland",
+      "position": [
+        65,
+        3.526,
+        -17
+      ],
+      "rotation": [
+        0,
+        3.61,
+        0
+      ],
+      "scale": [
+        1.42,
+        1.42,
+        1.42
+      ]
+    },
+    {
+      "id": "west-reeds",
+      "name": "West shoreline reeds",
+      "assetId": "shoreline-reeds",
+      "position": [
+        -22,
+        -1.458,
+        -1
+      ],
+      "rotation": [
+        0,
+        0.52,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    {
+      "id": "south-reeds",
+      "name": "South shoreline reeds",
+      "assetId": "shoreline-reeds",
+      "position": [
+        4,
+        0.235,
+        7
+      ],
+      "rotation": [
+        0,
+        0.26,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ]
+    },
+    {
+      "id": "east-reeds",
+      "name": "East shoreline reeds",
+      "assetId": "shoreline-reeds",
+      "position": [
+        19,
+        -1.596,
+        -3
+      ],
+      "rotation": [
+        0,
+        0.91,
+        0
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ]
+    },
+    {
+      "id": "north-reeds",
+      "name": "North shoreline reeds",
+      "assetId": "shoreline-reeds",
+      "position": [
+        -6,
+        -0.676,
+        -29
+      ],
+      "rotation": [
+        0,
+        2.26,
+        0
+      ],
+      "scale": [
+        0.81,
+        0.81,
+        0.81
+      ]
+    },
+    {
+      "id": "overlook-light",
+      "name": "Overlook path light",
+      "assetId": "luma-chime",
+      "position": [
+        29.4,
+        0.827,
+        24
+      ],
+      "rotation": [
+        0,
+        0.54,
+        0
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ]
+    },
+    {
+      "id": "waterside-light",
+      "name": "Waterside path light",
+      "assetId": "luma-chime",
+      "position": [
+        22.1,
+        0.123,
+        10.7
+      ],
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ]
+    },
+    {
+      "id": "bridge-light",
+      "name": "Bridge path light",
+      "assetId": "luma-chime",
+      "position": [
+        14.4,
+        0.12,
+        4.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  ]
+}

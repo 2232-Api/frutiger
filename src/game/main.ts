@@ -1,7 +1,8 @@
 import './style.css';
-import document from '../content/visual-benchmark.scene.json';
+import benchmark from '../content/visual-benchmark.scene.json';
 import { parseScene } from '../world/scene.ts';
 import { createRuntime, type GameRuntime } from './runtime.ts';
+import { loadGameWorld } from './world-file.ts';
 
 const view = window.document;
 const game = view.querySelector<HTMLElement>('#game')!;
@@ -52,7 +53,8 @@ if (view.fullscreenEnabled) {
 }
 
 try {
-  const runtime = await createRuntime(viewport, parseScene(document), { backend, paused: testMode });
+  const scene = testMode ? parseScene(benchmark) : (await loadGameWorld()).scene;
+  const runtime = await createRuntime(viewport, scene, { backend, paused: testMode });
   tour.disabled = false;
   reset.disabled = false;
   status.hidden = true;

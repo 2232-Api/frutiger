@@ -14,7 +14,7 @@ npm run dist:validate
 
 Vite starts automatically during the Playwright run. To reuse a specific server, set `FRUTIGER_TEST_URL`. On macOS the suites use installed Google Chrome by default. Set `FRUTIGER_BROWSER=chromium` to select the Playwright Chromium profile instead. Other platforms default to bundled Chromium. Install bundled browsers with `npx playwright install chromium webkit`, adding `--with-deps` on Linux when system libraries are missing.
 
-The browser suites check the forced WebGL 2 path, report the automatic renderer's active backend, and exercise scene state, asset-load errors, placement, transforms, lighting, undo, play mode, import and export, and a file-handle save conflict. The automated test substitutes the picker and uses an actual browser file handle in the test origin's private filesystem. The native system dialog is a separate manual Chrome check. Open a disposable project scene, save one change, change the file from another editor, and attempt another save. Confirm the scene editor retains the edit and offers **Save As**.
+The browser suites check the forced WebGL 2 path, report the automatic renderer's active backend, and exercise scene state, asset-load errors, placement, transforms, lighting, undo, play mode, import and export, and save conflicts. The game-world test uses a temporary project file and checks that **Save** reaches the game, a reopened editor, and the production build. The file-handle test substitutes the picker and uses a real file handle in the test origin's private filesystem. For the native dialog check, open a disposable scene, change that file outside the editor, and click **Save File**. Confirm that the editor retains the edit and offers **Save As**.
 
 ## Hardware render and screenshots
 

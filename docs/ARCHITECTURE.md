@@ -1,6 +1,6 @@
 # Architecture
 
-The Vite game entry starts the runtime with the tracked benchmark scene. The development editor starts the same runtime with editor camera controls and applies changes through the shared scene format. Normal production output contains the game entry and its content. Development and benchmark builds expose a small frame-control interface for browser tests.
+The game and development editor load `game.scene.json`. The local dev server reads the project copy in `src/content/`, with the tracked benchmark as the starting scene before the first save. A production build copies the effective game world into its static output. Development and benchmark test modes load the tracked benchmark directly for repeatable captures.
 
 ## World contract
 
@@ -9,6 +9,7 @@ The Vite game entry starts the runtime with the tracked benchmark scene. The dev
 - The registry links a portable asset ID to either a scene-owned procedural model or a relative `game-assets/` GLB path. Approved GLBs are self-contained. Each scene asset identifies its source, creator, licensing, and review status. Optional `runtimeAssets` entries record provenance for models owned by the runtime, such as the player avatar.
 - Scene objects can opt into `conformToTerrain`. The runtime recomputes vertical placement on load and when transforms change, using the projected triangles of registered terrain surfaces. It keeps authored transforms and each procedural instance's original matrix as the source data. Grove trunks and crown pieces share one planting point per tree.
 - The scene file contains authored state. Browser file handles, selection, undo history, and play controls belong to the development editor. A play preview starts from a copy of the authored scene.
+- The local editor saves the game world through Vite. The server validates the scene and asset IDs, checks the last-read revision, and atomically replaces the project file. **Save As**, **Save File**, and **Export JSON** work with separate scene files.
 
 ## Rendering and ownership
 

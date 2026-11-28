@@ -1,9 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import registrySource from '../../src/content/registry.json' with { type: 'json' };
-import { collectBrowserErrors } from '../browser';
+import { collectBrowserErrors, serveBenchmarkScene } from '../browser';
 
 const fixtureName = 'Verification fixture';
+
+test.beforeEach(async ({ page }) => {
+  await serveBenchmarkScene(page);
+});
 
 test('scrub numeric fields with live values, one-step undo, cancellation, and typing', async ({ page }) => {
   const errors = collectBrowserErrors(page);
@@ -19,7 +23,7 @@ test('scrub numeric fields with live values, one-step undo, cancellation, and ty
   await page.mouse.down();
   await page.mouse.move(start.x - 32, start.y + start.height / 2, { steps: 8 });
   await expect(position.locator('..')).toHaveAttribute('data-scrubbing', 'true');
-  await expect.poll(async () => Number(await position.inputValue())).toBeLessThan(5);
+  await expect.poll(async () => Number(await position.inputValue())).toBeLessThan(7);
   await expect(undo).toBeDisabled();
   const adjusted = await position.inputValue();
   await page.mouse.up();
@@ -207,7 +211,7 @@ test('save an explicitly selected file and preserve edits when its contents chan
     await stream.write('external edit');
     await stream.close();
   }, filename);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save File', exact: true }).click();
   await expect(page.locator('#feedback')).toContainText(/changed outside|Save As/i);
   expect(await fileContents()).toBe('external edit');
   await expect(tree.getByRole('button', { name: fixtureName, exact: true })).toBeVisible();

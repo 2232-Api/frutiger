@@ -21,7 +21,8 @@
 
         <div class="file-actions" aria-label="Scene files">
           <button type="button" id="open-file">Open File</button>
-          <button type="button" id="save-file">Save</button>
+          <button type="button" id="save-file" title="Save this world to the game">Save</button>
+          <button type="button" id="save-opened-file" hidden>Save File</button>
           <button type="button" id="save-as">Save As</button>
           <button type="button" id="import-file">Import JSON</button>
           <button type="button" id="export-file">Export JSON</button>
@@ -29,7 +30,7 @@
         </div>
 
         <div class="view-actions">
-          <a class="game-link" href="/">Benchmark</a>
+          <a class="game-link" href="/">Open Game</a>
           <button class="button-accent" type="button" id="play-toggle">Play</button>
         </div>
       </header>
@@ -109,7 +110,7 @@
       </div>
 
       <footer class="status-bar">
-        <span id="file-status">Preparing benchmark</span>
+        <span id="file-status">Loading game world…</span>
         <span id="feedback" role="status" aria-live="polite"></span>
       </footer>
     </main>

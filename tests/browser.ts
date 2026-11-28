@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import benchmarkScene from '../src/content/visual-benchmark.scene.json' with { type: 'json' };
 
 export interface FrameState {
   frame: number;
@@ -26,7 +27,15 @@ export function collectBrowserErrors(page: Page): string[] {
   return errors;
 }
 
+export async function serveBenchmarkScene(page: Page): Promise<void> {
+  await page.route('**/game.scene.json', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await route.fulfill({ json: benchmarkScene, headers: { ETag: '"benchmark-fixture"' } });
+  });
+}
+
 export async function openBenchmark(page: Page, backend: 'auto' | 'webgl' = 'webgl', frozen = true): Promise<FrameState> {
+  if (!frozen) await serveBenchmarkScene(page);
   await page.goto(`/?backend=${backend}${frozen ? '&test=1' : ''}`);
   await page.waitForFunction(() => {
     return Boolean((window as unknown as { __FRUTIGER_TEST__?: RuntimeHarness }).__FRUTIGER_TEST__?.ready);
