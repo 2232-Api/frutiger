@@ -1,0 +1,35 @@
+{
+  "name": "frutiger-aero",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5178 --strictPort",
+    "preview": "vite preview --host 127.0.0.1 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "check": "npm run typecheck && npm run test:unit && npm run scene:validate && npm run assets:validate && npm run build && npm run dist:validate",
+    "test:unit": "vitest run tests/unit",
+    "test:e2e": "playwright test --project=e2e",
+    "test:visual": "playwright test --project=visual",
+    "scene:validate": "node tools/validate-scenes.ts",
+    "assets:validate": "node tools/validate-assets.ts",
+    "assets:build": "node tools/build-assets.mjs",
+    "bench": "node tools/benchmark.mjs",
+    "dist:validate": "node tools/validate-dist.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "@types/three": "0.187.0",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

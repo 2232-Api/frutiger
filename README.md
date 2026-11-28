@@ -1,0 +1,30 @@
+# Frutiger Aero game foundation
+
+Explore the garden benchmark at `/` or create a new scene variant in `/editor/`. The world, environment controls, and versioned scene data are shared between the two entries.
+
+## Run locally
+
+Install Node `24.22.3`, then run the following from the repository root. On macOS, the Homebrew `node@24` binary lives under `$(brew --prefix node@24)/bin`.
+
+```sh
+npm ci
+npx playwright install chromium webkit
+npm run dev
+```
+
+Open [the garden](http://127.0.0.1:5178/) or [the editor](http://127.0.0.1:5178/editor/). Explore the garden with WASD and mouse drag, or use **Guided tour**. In the editor, select a scene object, select an asset to place, or switch to **Play** to preview edits. **Open File**, **Save**, and **Save As** work in Chrome with a user-selected file. **Import JSON** and **Export JSON** are available in other supported browsers. Save a scene under `src/content/` when you want its changes in Git.
+
+## Verify the project
+
+```sh
+npm run check
+npm run test:e2e
+npm run test:visual
+npm run scene:validate
+npm run assets:validate
+npm run preview
+```
+
+The production build is a static game under `dist/`. Run the development server for the editor. See [verification](docs/VERIFICATION.md) for hardware Chrome, Safari, screenshots, and benchmark reporting. See [current state](docs/STATE.md) for verified results and open work.
+
+Run `npm run assets:build` to export the path light through Blender 5.2 LTS. Set `BLENDER_BIN` if the executable is outside `PATH` and the standard macOS application location. The checked-in GLB can also be regenerated with `npm run assets:build -- --portable` using Python 3. Pass `--output <directory>` to compare an export before replacing the shipped file, and run `npm run assets:validate` after updating the shipped asset.

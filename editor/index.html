@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="The local world editor for the Frutiger Aero visual benchmark." />
+    <meta name="theme-color" content="#091925" />
+    <link rel="icon" href="data:," />
+    <title>World Editor · Frutiger</title>
+  </head>
+  <body>
+    <main class="editor-shell">
+      <header class="editor-header">
+        <div class="editor-brand">
+          <span class="editor-mark" aria-hidden="true"></span>
+          <div>
+            <h1>World Editor</h1>
+            <p id="scene-title">Opening scene…</p>
+          </div>
+        </div>
+
+        <div class="file-actions" aria-label="Scene files">
+          <button type="button" id="open-file">Open File</button>
+          <button type="button" id="save-file">Save</button>
+          <button type="button" id="save-as">Save As</button>
+          <button type="button" id="import-file">Import JSON</button>
+          <button type="button" id="export-file">Export JSON</button>
+          <input type="file" id="file-input" accept=".json,application/json" hidden />
+        </div>
+
+        <div class="view-actions">
+          <a class="game-link" href="/">Benchmark</a>
+          <button class="button-accent" type="button" id="play-toggle">Play</button>
+        </div>
+      </header>
+
+      <div class="editor-layout">
+        <aside class="sidebar sidebar-left" aria-label="Scene and assets">
+          <section class="sidebar-section hierarchy-section">
+            <div class="section-header">
+              <h2>Hierarchy</h2>
+              <span class="object-count" id="object-count"></span>
+            </div>
+            <ul id="hierarchy" class="hierarchy-list" aria-label="Scene hierarchy"></ul>
+          </section>
+          <section class="sidebar-section asset-section">
+            <div class="section-header"><h2>Assets</h2></div>
+            <label class="visually-hidden" for="search-assets">Search assets</label>
+            <input type="search" id="search-assets" placeholder="Search assets" autocomplete="off" />
+            <div id="asset-list" class="asset-list"></div>
+          </section>
+        </aside>
+
+        <section class="workspace" aria-label="World viewport">
+          <div class="viewport-toolbar">
+            <div class="toolbar-group" role="group" aria-label="Transform mode">
+              <button type="button" id="translate" aria-pressed="true" title="Translate (W)">Move</button>
+              <button type="button" id="rotate" aria-pressed="false" title="Rotate (E)">Rotate</button>
+              <button type="button" id="scale" aria-pressed="false" title="Scale (R)">Scale</button>
+            </div>
+            <label class="snap-control" title="Snap to 0.5 m, 15° rotation, or 0.1 scale increments">
+              <input type="checkbox" id="snap" /> Snap
+            </label>
+            <div class="toolbar-group history-actions" role="group" aria-label="History">
+              <button type="button" id="undo" title="Undo (⌘/Ctrl+Z)">Undo</button>
+              <button type="button" id="redo" title="Redo (⌘/Ctrl+Shift+Z)">Redo</button>
+            </div>
+          </div>
+          <div class="viewport-area">
+            <div id="editor-viewport" class="viewport-canvas" data-testid="editor-viewport"></div>
+            <div id="play-viewport" class="viewport-canvas" hidden></div>
+            <div class="viewport-message" id="viewport-message" role="status">Loading the scene…</div>
+            <p class="placement-hint" id="placement-hint" hidden></p>
+          </div>
+          <div class="viewport-footer">
+            <span id="mode-status">Edit mode</span>
+            <span id="render-backend"></span>
+          </div>
+        </section>
+
+        <aside class="sidebar sidebar-right" aria-label="Inspector">
+          <section class="sidebar-section">
+            <div class="section-header"><h2>Inspector</h2></div>
+            <p class="empty-state" id="selection-empty">Select an object to edit its transform.</p>
+            <div id="object-fields" hidden>
+              <label class="field-label" for="object-name">Name</label>
+              <input id="object-name" type="text" maxlength="100" />
+              <div id="transform-fields"></div>
+              <div class="object-actions">
+                <button type="button" id="duplicate">Duplicate</button>
+                <button class="button-danger" type="button" id="delete">Delete</button>
+              </div>
+            </div>
+          </section>
+          <section class="sidebar-section environment-section">
+            <div class="section-header"><h2>Environment</h2></div>
+            <label class="field-label" for="environment-preset">Preset</label>
+            <select id="environment-preset">
+              <option value="">Custom</option>
+            </select>
+            <div id="environment-fields"></div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="status-bar">
+        <span id="file-status">Preparing benchmark</span>
+        <span id="feedback" role="status" aria-live="polite"></span>
+      </footer>
+    </main>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

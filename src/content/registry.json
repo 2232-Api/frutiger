@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "rolling-landscape",
+      "name": "Rolling landscape",
+      "kind": "procedural",
+      "category": "Terrain",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "clearwater-pond",
+      "name": "Clearwater pond",
+      "kind": "procedural",
+      "category": "Water",
+      "source": "src/game/visual/water.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "aurora-pavilion",
+      "name": "Aurora pavilion",
+      "kind": "procedural",
+      "category": "Architecture",
+      "source": "src/game/visual/pavilion.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "garden-walkway",
+      "name": "Ivory garden walk",
+      "kind": "procedural",
+      "category": "Architecture",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "wildflower-meadow",
+      "name": "Wildflower meadow",
+      "kind": "procedural",
+      "category": "Vegetation",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "ornamental-grove",
+      "name": "Ornamental grove",
+      "kind": "procedural",
+      "category": "Vegetation",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "distant-woodland",
+      "name": "Distant woodland",
+      "kind": "procedural",
+      "category": "Vegetation",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "shoreline-reeds",
+      "name": "Shoreline reeds",
+      "kind": "procedural",
+      "category": "Vegetation",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "shoreline-stone",
+      "name": "Shoreline stone",
+      "kind": "procedural",
+      "category": "Terrain",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "floating-bubbles",
+      "name": "Floating bubbles",
+      "kind": "procedural",
+      "category": "Atmosphere",
+      "source": "src/game/visual/water.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved"
+    },
+    {
+      "id": "luma-chime",
+      "name": "Luma path light",
+      "kind": "glb",
+      "category": "Lighting",
+      "source": "tools/blender/build_assets.py",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "status": "approved",
+      "path": "game-assets/luma-chime.glb"
+    }
+  ]
+}
