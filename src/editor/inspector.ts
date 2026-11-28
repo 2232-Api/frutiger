@@ -155,10 +155,13 @@ export function createInspector(
   }
 
   return {
-    setObject(object: SceneObject | undefined) {
+    setObject(object: SceneObject | undefined, fittedY?: number) {
       for (const [key, fields] of transformFields) {
         fields.forEach((field, index) => {
-          const coordinate = object?.[key][index];
+          const followsTerrain = key === "position" && index === 1 && Boolean(object?.conformToTerrain);
+          field.readOnly = followsTerrain;
+          field.title = followsTerrain ? "Height follows the terrain" : "";
+          const coordinate = followsTerrain && fittedY !== undefined ? fittedY : object?.[key][index];
           if (coordinate === undefined) {
             field.value = "";
             return;

@@ -106,3 +106,57 @@ test('save an explicitly selected file and preserve edits when its contents chan
   expect(await fileContents()).toBe('external edit');
   await expect(tree.getByRole('button', { name: fixtureName, exact: true })).toBeVisible();
 });
+
+test('browse model images and keep terrain conform through moving, history, and JSON', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto('/editor/?backend=webgl');
+  const canvas = page.getByTestId('editor-viewport').locator('canvas').first();
+  await expect(canvas).toBeVisible();
+  const tree = page.getByRole('list', { name: 'Scene hierarchy' });
+  const search = page.getByRole('searchbox', { name: 'Search assets' });
+  await search.fill('grove');
+  const groveAsset = page.getByRole('button', { name: 'Place Ornamental grove', exact: true });
+  await expect(groveAsset.locator('[data-thumbnail="ready"] img')).toBeVisible();
+  expect(await groveAsset.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(100);
+
+  const conform = page.getByRole('checkbox', { name: 'Conform to Terrain', exact: true });
+  await tree.getByRole('button', { name: 'Westbank grove', exact: true }).click();
+  const height = page.getByRole('spinbutton', { name: 'Position Y', exact: true });
+  const originalHeight = await height.inputValue();
+  await expect(conform).not.toBeChecked();
+  await conform.check();
+  await expect(height).toHaveAttribute('readonly', '');
+  const fittedHeight = Number(await height.inputValue());
+
+  const horizontal = page.getByRole('spinbutton', { name: 'Position X', exact: true });
+  await horizontal.fill('-38');
+  await horizontal.press('Tab');
+  await expect.poll(async () => Math.abs(Number(await height.inputValue()) - fittedHeight)).toBeGreaterThan(0.5);
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  await undo.click();
+  await expect(height).toHaveValue(String(fittedHeight));
+  await undo.click();
+  await expect(conform).not.toBeChecked();
+  await expect(height).toHaveValue(originalHeight);
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(conform).toBeChecked();
+
+  await groveAsset.click();
+  const bounds = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: bounds.width * 0.42, y: bounds.height * 0.64 } });
+  await expect(tree.getByRole('button', { name: 'Ornamental grove', exact: true })).toBeVisible();
+  await expect(conform).toBeChecked();
+
+  const pendingExport = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON', exact: true }).click();
+  const download = await pendingExport;
+  const data = await readFile((await download.path())!);
+  const exported = JSON.parse(data.toString('utf8'));
+  expect(exported.objects.find((object: { id: string }) => object.id === 'westbank-grove').conformToTerrain).toBe(true);
+  await page.reload();
+  await expect(canvas).toBeVisible();
+  await page.locator('#file-input').setInputFiles({ name: 'terrain.scene.json', mimeType: 'application/json', buffer: data });
+  await tree.getByRole('button', { name: 'Westbank grove', exact: true }).click();
+  await expect(conform).toBeChecked();
+  expect(errors).toEqual([]);
+});

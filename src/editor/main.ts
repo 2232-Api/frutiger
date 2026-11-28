@@ -17,6 +17,7 @@ import {
 import { canOpenFile, canSaveFile, downloadScene, openSceneFile, saveSceneFile, type SceneFile } from "./files";
 import { SceneHistory } from "./history";
 import { createInspector, type TransformProperty } from "./inspector";
+import { AssetThumbnails } from "./asset-thumbnails";
 import "./editor.css";
 
 function element<Tag extends keyof HTMLElementTagNameMap>(id: string, tag: Tag): HTMLElementTagNameMap[Tag] {
@@ -39,6 +40,8 @@ const ui = {
   objectFields: element("object-fields", "div"),
   objectName: element("object-name", "input"),
   transformFields: element("transform-fields", "div"),
+  terrainOption: element("terrain-option", "div"),
+  conform: element("conform-to-terrain", "input"),
   environmentFields: element("environment-fields", "div"),
   preset: element("environment-preset", "select"),
   open: element("open-file", "button"),
@@ -70,6 +73,23 @@ const benchmark = parseScene(rawBenchmark);
 const history = new SceneHistory(benchmark);
 const approvedAssets = registry.assets.filter((asset) => asset.status === "approved");
 const assetsById = new Map(approvedAssets.map((asset) => [asset.id, asset]));
+const thumbnails = new AssetThumbnails();
+const thumbnailObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting || !(entry.target instanceof HTMLImageElement)) continue;
+    const image = entry.target;
+    const asset = image.dataset.assetId && assetsById.get(image.dataset.assetId);
+    thumbnailObserver.unobserve(image);
+    if (!asset) continue;
+    const card = image.parentElement;
+    void thumbnails.get(asset).then((src) => {
+      if (!image.isConnected) return;
+      image.onload = () => { if (card) card.dataset.thumbnail = "ready"; };
+      image.onerror = () => { if (card) card.dataset.thumbnail = "unavailable"; };
+      image.src = src;
+    }).catch(() => { if (card) card.dataset.thumbnail = "unavailable"; });
+  }
+}, { root: ui.assets, rootMargin: "80px 0px" });
 const ground = new Plane(new Vector3(0, 1, 0), 0);
 const raycaster = new Raycaster();
 const modes = Object.fromEntries(transformModes.map((mode) => [mode, ui[mode]]));
@@ -155,6 +175,7 @@ function refreshButtons() {
   ui.redo.disabled = !editing || !history.canRedo;
   ui.duplicate.disabled = !editing || !selectedId;
   ui.delete.disabled = !editing || !selectedId;
+  ui.conform.disabled = !editing || ui.terrainOption.hidden === true;
   ui.transformFields.inert = !editing;
   ui.environmentFields.inert = !editing;
   ui.hierarchy.inert = !editing;
@@ -164,21 +185,24 @@ function refreshButtons() {
 
 function refreshSelection() {
   const selected = selectedObject();
+  const node = selected && runtime?.objects.get(selected.id);
   ui.empty.hidden = Boolean(selected);
   ui.objectFields.hidden = !selected;
   ui.objectName.value = selected?.name ?? "";
-  inspector.setObject(selected);
+  ui.terrainOption.hidden = !selected || Boolean(assetsById.get(selected.assetId)?.terrainSurface);
+  ui.conform.checked = selected?.conformToTerrain === true;
+  inspector.setObject(selected, node?.position.y);
   for (const button of ui.hierarchy.querySelectorAll("button")) {
     if (button.dataset.objectId === selectedId) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
   }
 
-  const node = selectedId && runtime?.objects.get(selectedId);
   const helper = gizmo?.getHelper();
   if (helper && runtime && helper.parent !== runtime.scene) runtime.scene.add(helper);
   if (grid && runtime && grid.parent !== runtime.scene) runtime.scene.add(grid);
   if (node && !playRuntime) gizmo?.attach(node);
   else gizmo?.detach();
+  updateGizmoAxis();
   refreshButtons();
 }
 
@@ -230,21 +254,40 @@ function renderAssets() {
   const matches = approvedAssets.filter((asset) =>
     `${asset.name} ${asset.category}`.toLowerCase().includes(search),
   );
+  thumbnailObserver.disconnect();
+  const images: HTMLImageElement[] = [];
   const fragment = document.createDocumentFragment();
   for (const asset of matches) {
     const button = document.createElement("button");
     button.type = "button";
     button.draggable = true;
     button.setAttribute("aria-label", `Place ${asset.name}`);
-    button.title = asset.category;
+    button.setAttribute("aria-pressed", String(asset.id === placing?.id));
+    button.dataset.assetId = asset.id;
+    const preview = document.createElement("span");
+    preview.className = "asset-preview";
+    preview.dataset.thumbnail = "loading";
+    preview.setAttribute("aria-hidden", "true");
+    const image = document.createElement("img");
+    image.alt = "";
+    image.draggable = false;
+    image.dataset.assetId = asset.id;
+    preview.append(image);
+    images.push(image);
+    const label = document.createElement("span");
+    label.className = "asset-label";
     const name = document.createElement("span");
     name.className = "asset-name";
     name.textContent = asset.name;
+    const category = document.createElement("span");
+    category.className = "asset-category";
+    category.textContent = asset.category;
+    label.append(name, category);
     const plus = document.createElement("span");
     plus.className = "asset-plus";
     plus.textContent = "+";
     plus.setAttribute("aria-hidden", "true");
-    button.append(name, plus);
+    button.append(preview, label, plus);
     button.addEventListener("click", () => beginPlacement(asset));
     button.addEventListener("dragstart", (event) => {
       event.dataTransfer?.setData("application/x-frutiger-asset", asset.id);
@@ -259,6 +302,7 @@ function renderAssets() {
     fragment.append(empty);
   }
   ui.assets.replaceChildren(fragment);
+  for (const image of images) thumbnailObserver.observe(image);
 }
 
 function refresh() {
@@ -372,7 +416,12 @@ function updateEnvironment(key: keyof EnvironmentSettings, value: string | numbe
 function setMode(next: TransformMode) {
   mode = next;
   gizmo?.setMode(mode);
+  updateGizmoAxis();
   for (const active of transformModes) ui[active].setAttribute("aria-pressed", String(active === mode));
+}
+
+function updateGizmoAxis() {
+  if (gizmo) gizmo.showY = mode !== "translate" || !selectedObject()?.conformToTerrain;
 }
 
 function setSnap() {
@@ -421,7 +470,9 @@ function setupGizmo(view: GameRuntime) {
     if (!dragChanged || !node || !id) return;
     dragChanged = false;
     void runEdit(async () => {
-      const position: Vector3Tuple = [node.position.x, node.position.y, node.position.z];
+      const current = selectedObject();
+      const y = current?.conformToTerrain ? current.position[1] : node.position.y;
+      const position: Vector3Tuple = [node.position.x, y, node.position.z];
       const rotation: Vector3Tuple = [node.rotation.x, node.rotation.y, node.rotation.z];
       const scale: Vector3Tuple = [
         Math.max(0.001, node.scale.x),
@@ -429,6 +480,9 @@ function setupGizmo(view: GameRuntime) {
         Math.max(0.001, node.scale.z),
       ];
       await updateObject(id, { position, rotation, scale });
+      if (current?.conformToTerrain && position.every((value, index) => value === current.position[index])
+        && rotation.every((value, index) => value === current.rotation[index])
+        && scale.every((value, index) => value === current.scale[index])) view.applyTransforms(history.current);
     });
   });
   setMode(mode);
@@ -437,6 +491,7 @@ function setupGizmo(view: GameRuntime) {
 
 function beginPlacement(asset: AssetRecord) {
   placing = asset;
+  updateAssetSelection();
   select(undefined);
   ui.viewport.classList.add("placing");
   ui.hint.textContent = `Click the viewport to place ${asset.name}. Esc cancels.`;
@@ -445,8 +500,15 @@ function beginPlacement(asset: AssetRecord) {
 
 function cancelPlacement() {
   placing = undefined;
+  updateAssetSelection();
   ui.viewport.classList.remove("placing");
   ui.hint.hidden = true;
+}
+
+function updateAssetSelection() {
+  for (const button of ui.assets.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.assetId === placing?.id));
+  }
 }
 
 function workspaceHit(x: number, y: number) {
@@ -494,6 +556,7 @@ function placeAsset(asset: AssetRecord, x: number, y: number) {
     id, name: asset.name, assetId: asset.id,
     position: [round(worldX), Math.round(worldY * 1000) / 1000, round(worldZ)],
     rotation: [0, 0, 0], scale: [1, 1, 1],
+    conformToTerrain: asset.conformOnPlacement ? true : undefined,
   };
   void runEdit(async () => {
     await commit({ ...history.current, objects: [...history.current.objects, object] });
@@ -711,6 +774,17 @@ function setupActions() {
     const id = selectedId;
     if (id) void runEdit(() => updateObject(id, { name: ui.objectName.value.trim() }));
   });
+  ui.conform.addEventListener("change", () => {
+    const object = selectedObject();
+    if (!object) return;
+    const checked = ui.conform.checked;
+    void runEdit(async () => {
+      await updateObject(object.id, { conformToTerrain: checked ? true : undefined });
+      if (checked && !history.current.objects.some(({ assetId }) => assetsById.get(assetId)?.terrainSurface)) {
+        feedback("Conform is on. Add a terrain surface for this asset to follow.");
+      } else feedback(checked ? "Asset conforms to the terrain." : "Restored the authored height.");
+    });
+  });
   ui.preset.addEventListener("change", () => {
     const value = ui.preset.value;
     const preset = presets.get(value);
@@ -780,6 +854,8 @@ function setupActions() {
   });
   window.addEventListener("pagehide", (event) => {
     if (event.persisted) return;
+    thumbnailObserver.disconnect();
+    thumbnails.dispose();
     gizmo?.dispose();
     grid?.dispose();
     playRuntime?.dispose();

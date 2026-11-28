@@ -7,6 +7,7 @@ The Vite game entry starts the runtime with the tracked benchmark scene. The dev
 - `src/world/scene.ts` owns validation for scenes and the asset registry. Node validation tools use the same contract as the browser.
 - Scene version 1 contains a stable scene ID, title, seed, numeric environment settings, and objects. Objects have their own IDs, optional parent IDs, registry asset IDs, positions in metres, Euler rotations in radians, and scale. Renderer coordinates are Y-up. Canonical formatting keeps save diffs legible.
 - The registry links a portable asset ID to either a scene-owned procedural model or a relative `game-assets/` GLB path. Approved GLBs are self-contained. Each entry identifies its source, creator, licensing, and review status.
+- Scene objects can opt into `conformToTerrain`. The runtime recomputes vertical placement on load and when transforms change, using the projected triangles of registered terrain surfaces. It keeps authored transforms and each procedural instance's original matrix as the source data. Grove trunks and crown pieces share one planting point per tree.
 - The scene file contains authored state. Browser file handles, selection, undo history, and play controls belong to the development editor. A play preview starts from a copy of the authored scene.
 
 ## Rendering and ownership
@@ -18,3 +19,5 @@ When renderer feature work is necessary, implement the smallest compatible effec
 ## Delivery boundaries
 
 `npm run build` produces a static game in `dist/`. A browser needs local HTTP or an HTTPS host to load assets. `npm run dist:validate` checks the output for development code and source assets. The benchmark build uses the production game entry with a small test interface enabled. Source files, local tooling, the editor route, and benchmark output are separate from the normal distribution.
+
+The asset picker renders its model thumbnails on demand in the development editor. It uses a shared preview renderer and caches each image for the editor session.

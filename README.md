@@ -11,7 +11,9 @@ npm ci
 npm run dev
 ```
 
-Open [the garden](http://127.0.0.1:5178/) or [the editor](http://127.0.0.1:5178/editor/). Explore the garden with WASD and mouse drag, or use **Guided tour**. In the editor, select a scene object, select an asset to place, or switch to **Play** to preview edits. **Open File**, **Save**, and **Save As** work in Chrome with a user-selected file. **Import JSON** and **Export JSON** are available in other supported browsers. Save a scene under `src/content/` when you want its changes in Git.
+Open [the garden](http://127.0.0.1:5178/) or [the editor](http://127.0.0.1:5178/editor/). Explore the garden with WASD and mouse drag, or use **Guided tour**. In the editor, click or drag a model thumbnail to place an asset. Groves and other vegetation conform to terrain on placement. Select an existing object and use **Conform to Terrain** in the Inspector to enable the same behavior. Each tree keeps its original rotation and follows the ground at its own position. Use **Play** to preview edits.
+
+**Open File**, **Save**, and **Save As** work in Chrome with a user-selected file. **Import JSON** and **Export JSON** are available in other supported browsers. Save a scene under `src/content/` when you want its changes in Git.
 
 ## Verify the project
 

@@ -3,6 +3,7 @@ import {
   Euler, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry,
   RepeatWrapping, RGBAFormat, SphereGeometry, UnsignedByteType, Vector3,
 } from "three";
+import { instanceAnchor, registerTerrainAnchors } from "../terrain-conform.ts";
 
 export const pond = { x: -2, z: -11, width: 25, depth: 18, level: -0.46 };
 
@@ -214,6 +215,7 @@ export function makeMeadow(seed: number): Group {
   const color = new Color();
   let bladeCount = 0;
   let flowerCount = 0;
+  const flowersByBlade = new Map<number, number>();
   for (const field of fields) {
     for (let i = 0; i < field.density; i += 1) {
       const x = field.x + (random() - 0.5) * field.width;
@@ -231,6 +233,7 @@ export function makeMeadow(seed: number): Group {
       grass.setColorAt(bladeCount, color.setHSL(0.236 + random() * 0.059, 0.58 + random() * 0.23, 0.135 + random() * 0.14));
       bladeCount += 1;
       if (flowerCount < 440 && random() > 0.955 && z > 10) {
+        flowersByBlade.set(bladeCount - 1, flowerCount);
         const radius = 0.065 + random() * 0.072;
         dummy.position.y += size * 0.62;
         dummy.scale.set(radius, radius * 0.52, radius);
@@ -246,6 +249,12 @@ export function makeMeadow(seed: number): Group {
   grass.receiveShadow = true;
   flowers.receiveShadow = true;
   root.add(grass, flowers);
+  registerTerrainAnchors(root, () => Array.from({ length: bladeCount }, (_, index) => {
+    const anchor = instanceAnchor(grass, index, 0.015);
+    const flower = flowersByBlade.get(index);
+    if (flower !== undefined) anchor.parts.push({ mesh: flowers, start: flower });
+    return anchor;
+  }));
   root.userData.vegetation = [grass, flowers];
   return root;
 }
@@ -276,12 +285,14 @@ export function makeGrove(seed: number, woodland: boolean): Group {
   );
   const dummy = new Object3D();
   const color = new Color();
+  const treeBases: Vector3[] = [];
   for (let i = 0; i < count; i += 1) {
     const angle = 2.39996 * i + random() * 0.23;
     const distance = Math.sqrt(i) * (woodland ? 4.25 : 2.7);
     const x = Math.cos(angle) * distance;
     const z = Math.sin(angle) * distance * 0.64;
     const y = (random() - 0.5) * (woodland ? 0.98 : 0.5) - 0.3;
+    treeBases.push(new Vector3(x, y, z));
     const height = 2.55 + random() * (woodland ? 2.5 : 1.58);
     const width = 0.83 + random() * 0.43;
     dummy.position.set(x, y + height * 0.46, z);
@@ -307,6 +318,9 @@ export function makeGrove(seed: number, woodland: boolean): Group {
   canopies.receiveShadow = true;
   trunks.castShadow = !woodland;
   root.add(trunks, canopies);
+  registerTerrainAnchors(root, () => treeBases.map((point, index) => ({
+    point, parts: [{ mesh: trunks, start: index }, { mesh: canopies, start: index * 7, count: 7 }],
+  })));
   return root;
 }
 
@@ -328,6 +342,7 @@ export function makeReeds(seed: number): Group {
     reeds.setColorAt(i, color.setHSL(0.18 + random() * 0.078, 0.54, 0.19 + random() * 0.28));
   }
   root.add(reeds);
+  registerTerrainAnchors(root, () => Array.from({ length: reeds.count }, (_, index) => instanceAnchor(reeds, index)));
   return root;
 }
 
@@ -339,6 +354,7 @@ export function makeShoreStone(seed: number): Group {
   const stone = new InstancedMesh(geometry, material, 146);
   const dummy = new Object3D();
   const shade = new Color();
+  const baseHeights: number[] = [];
   let placed = 0;
   for (let i = 0; i < 320 && placed < stone.count; i += 1) {
     const t = random() * Math.PI * 2;
@@ -348,6 +364,7 @@ export function makeShoreStone(seed: number): Group {
     if (nearPath(x, z) || Math.sin(t * 4.0 + 0.31) + 0.56 * Math.cos(t * 11 - 0.1) < -0.22) continue;
     const radius = 0.09 + random() ** 2.7 * 0.47;
     const y = Math.max(pond.level - radius * 0.13, landHeight(x, z));
+    baseHeights.push(radius * 0.12);
     dummy.position.set(x, y + radius * 0.12, z);
     dummy.rotation.set(random() * 0.28, random() * 6.28, random() * 0.27);
     dummy.scale.set(radius * (1 + random() * 0.47), radius * (0.43 + random() * 0.24), radius);
@@ -360,5 +377,6 @@ export function makeShoreStone(seed: number): Group {
   stone.count = placed;
   stone.receiveShadow = true;
   root.add(stone);
+  registerTerrainAnchors(root, () => baseHeights.map((height, index) => instanceAnchor(stone, index, height)));
   return root;
 }

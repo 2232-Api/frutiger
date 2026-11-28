@@ -34,6 +34,7 @@ const objectSchema = z.strictObject({
   position: vector,
   rotation: vector,
   scale: positiveVector,
+  conformToTerrain: z.boolean().optional(),
 });
 
 const sceneSchema = z.strictObject({
@@ -55,6 +56,8 @@ const assetSchema = z.strictObject({
   license: z.string().min(1),
   category: title,
   status: z.enum(['approved', 'draft']),
+  terrainSurface: z.boolean().optional(),
+  conformOnPlacement: z.boolean().optional(),
   path: z.string().regex(/^game-assets\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.glb$/).optional(),
   attribution: z.string().min(1).optional(),
 }).refine(({ kind, path }) => kind === 'glb' ? path !== undefined : path === undefined, {
@@ -134,5 +137,6 @@ export function validateSceneAssets(scene: SceneData, registry: AssetRegistry): 
     const asset = assets.get(object.assetId);
     if (!asset) throw new Error(`Unknown asset ${object.assetId} on object ${object.id}`);
     if (asset.status !== 'approved') throw new Error(`Asset ${asset.id} is still in review`);
+    if (object.conformToTerrain && asset.terrainSurface) throw new Error(`Terrain surface ${object.id} cannot conform to terrain`);
   }
 }

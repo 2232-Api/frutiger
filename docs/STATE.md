@@ -13,6 +13,8 @@
 
 ## Verification
 
+The asset picker now shows model thumbnails, and scene objects can persist **Conform to Terrain** through undo, redo, and JSON exchange. New vegetation placements conform by default. On the M4, seven headed Chrome browser checks and all six benchmark image comparisons passed. The unit suite checks that a grove on a transformed slope moves each trunk and its crown together and restores the authored matrices when conform is disabled. Both Chrome rendering backends were inspected on the same placement, and the WebKit editor smoke check confirmed the thumbnail and fitted height.
+
 On Apple M4 with Node 24.22.3, `npm ci` passed in a fresh dependency directory. `npm run check` passed type checking, four unit tests, scene validation, and the production build. The Luma path light GLB is 79 KiB with 4,096 triangles and passes the Khronos validator with zero errors or warnings. The portable asset builder reproduced the checked-in file byte for byte. Blender 5.2.5 LTS also exported a valid 4,096-triangle GLB with zero validator errors or warnings. The static production bundle passes the development artifact exclusion check.
 
 Headed Google Chrome 158.0.8127.37 passed all six Playwright behavior tests. The automatic path reported WebGPU and the forced path reported WebGL 2. The Chrome save test substituted the chooser and used a real browser file handle to verify opening, writing, and external-change recovery. The operating-system file dialog could not be exercised through browser automation. The local Codex app server discovered `visual-qa` at repository scope.

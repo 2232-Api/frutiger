@@ -35,6 +35,10 @@ export function updateArtObject(object: Object3D, time: number, settings: Enviro
     const capacities = object.userData.vegetationCapacity as number[] | undefined;
     const counts = capacities ?? vegetation.map((mesh) => mesh.count);
     object.userData.vegetationCapacity = counts;
-    vegetation.forEach((mesh, index) => { mesh.count = Math.floor(counts[index]! * settings.vegetation); });
+    vegetation.forEach((mesh, index) => {
+      mesh.count = Math.floor(counts[index]! * settings.vegetation);
+      mesh.boundingBox = null;
+      mesh.boundingSphere = null;
+    });
   }
 }

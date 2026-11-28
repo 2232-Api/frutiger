@@ -13,6 +13,7 @@ import {
 } from '../world/scene.ts';
 import { ModelLibrary, disposeObject } from './assets.ts';
 import { ExploreControls, scenarios, type Scenario } from './camera.ts';
+import { TerrainConformer } from './terrain-conform.ts';
 import { buildProceduralAsset, createEnvironment, updateArtObject } from './visual/scene-art.ts';
 
 type RuntimeOptions = { mode?: 'game' | 'editor'; backend?: 'auto' | 'webgl'; paused?: boolean };
@@ -45,6 +46,7 @@ export class GameRuntime {
   private readonly sun = new DirectionalLight();
   private readonly fill = new HemisphereLight(0xd4efff, 0x658747, 1.13);
   private readonly models = new ModelLibrary();
+  private readonly terrain = new TerrainConformer();
   private readonly root = new Group();
   private readonly observer: ResizeObserver;
   private readonly exploration: ExploreControls | undefined;
@@ -171,6 +173,7 @@ export class GameRuntime {
       this.objects.set(object.id, instance.root);
       setTransform(instance.root, object);
     }
+    this.terrain.apply(this.root, data.objects, this.mounted);
 
     if (this.seed !== data.seed) {
       this.environment?.dispose();
@@ -186,6 +189,7 @@ export class GameRuntime {
       const root = this.objects.get(object.id);
       if (root) setTransform(root, object);
     }
+    this.terrain.apply(this.root, data.objects, this.mounted);
     this.sun.shadow.needsUpdate = true;
   }
 
