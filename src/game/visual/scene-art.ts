@@ -1,8 +1,10 @@
 import { Group, InstancedMesh, Object3D, Scene } from "three";
 import type { EnvironmentSettings } from "../../world/scene.ts";
 import { createAtmosphere } from "./atmosphere.ts";
-import { makeGrove, makeLandscape, makeMeadow, makeReeds, makeShoreStone, makeWalkway } from "./landscape.ts";
+import { makeGrove, makeLandscape, makeMeadow, makePromenade, makeReeds, makeShoreStone, makeWalkway } from "./landscape.ts";
+import { makeFlowerPlanter, makeGardenCanopy, makeParkBench, makePetalFountain } from "./park-furnishings.ts";
 import { makePavilion } from "./pavilion.ts";
+import { makeLanternTower, makeSkybridge, makeTerraceTower } from "./sky-gardens.ts";
 import { makeFloatingDetails, makeWater } from "./water.ts";
 
 export function buildProceduralAsset(assetId: string, seed: number): Group {
@@ -17,6 +19,14 @@ export function buildProceduralAsset(assetId: string, seed: number): Group {
     case "shoreline-stone": return makeShoreStone(seed);
     case "shoreline-reeds": return makeReeds(seed);
     case "floating-bubbles": return makeFloatingDetails(seed);
+    case "terrace-tower": return makeTerraceTower(seed);
+    case "lantern-tower": return makeLanternTower(seed);
+    case "glass-skybridge": return makeSkybridge();
+    case "garden-canopy": return makeGardenCanopy(seed);
+    case "garden-promenade": return makePromenade();
+    case "park-bench": return makeParkBench();
+    case "flower-planter": return makeFlowerPlanter(seed);
+    case "petal-fountain": return makePetalFountain();
     default: throw new Error(`Unknown procedural asset ${assetId}`);
   }
 }

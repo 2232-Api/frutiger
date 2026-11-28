@@ -11,7 +11,11 @@ type Triangle = {
   inverseDeterminant: number;
 };
 
-const anchorFactories = new WeakMap<Object3D, () => TerrainAnchor[]>();
+const anchorFactories = new WeakMap<Object3D, (() => TerrainAnchor[]) | undefined>();
+
+export function registerTerrainPivot(art: Object3D): void {
+  anchorFactories.set(art, undefined);
+}
 
 export function registerTerrainAnchors(art: Object3D, createAnchors: () => TerrainAnchor[]): void {
   anchorFactories.set(art, createAnchors);
@@ -163,7 +167,9 @@ export class TerrainConformer {
     this.ground = [];
     this.water = [];
     for (const { art, asset } of mounted.values()) {
-      if (asset.terrainSurface || asset.id === 'garden-walkway') this.collectSurfaces(art, this.ground);
+      if (asset.terrainSurface || asset.id === 'garden-walkway' || asset.id === 'garden-promenade') {
+        this.collectSurfaces(art, this.ground);
+      }
       if (asset.id === 'clearwater-pond') this.collectSurfaces(art, this.water);
     }
   }
@@ -202,7 +208,7 @@ export class TerrainConformer {
       const art = enabled.get(root);
       if (!art || !root.parent) return;
       const getAnchors = anchorFactories.get(art);
-      if (getAnchors) root.getWorldPosition(pivot);
+      if (anchorFactories.has(art)) root.getWorldPosition(pivot);
       else {
         bounds.setFromObject(art);
         if (bounds.isEmpty()) return;

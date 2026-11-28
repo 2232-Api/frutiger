@@ -24,10 +24,12 @@ class Shape(NamedTuple):
 
 FINISHES = {
     "Porcelain": ((0.82, 0.93, 0.94), 0.13, 0.24, (0.0, 0.0, 0.0)),
-    "Sea glass": ((0.045, 0.46, 0.47), 0.25, 0.25, (0.0, 0.0, 0.0)),
-    "Lens": ((0.49, 0.95, 0.94), 0.03, 0.29, (0.13, 0.48, 0.43)),
+    "Sea glass": ((0.79, 0.94, 0.89), 0.0, 0.18, (0.0, 0.0, 0.0)),
+    "Lens": ((0.84, 0.98, 0.95), 0.0, 0.135, (0.055, 0.24, 0.2)),
     "Satin steel": ((0.31, 0.44, 0.47), 0.75, 0.29, (0.0, 0.0, 0.0)),
 }
+
+GLASS_TRANSMISSION = {"Sea glass": 0.98, "Lens": 0.94}
 
 
 def quad(faces, a, b, c, d):
@@ -113,6 +115,7 @@ def blender_export(output):
         shader.inputs["Roughness"].default_value = roughness
         shader.inputs["Emission Color"].default_value = (*emissive, 1.0)
         shader.inputs["Emission Strength"].default_value = 1
+        shader.inputs["Transmission Weight"].default_value = GLASS_TRANSMISSION.get(name, 0)
         materials[name] = material
 
     for name, finish, points, normals, faces in model():
@@ -133,6 +136,7 @@ def write_glb(output):
     positions = bytearray()
     glb = {
         "asset": {"version": "2.0", "generator": "Frutiger Luma asset source"},
+        "extensionsUsed": ["KHR_materials_transmission"],
         "scene": 0,
         "scenes": [{"nodes": []}],
         "nodes": [],
@@ -161,12 +165,17 @@ def write_glb(output):
         return index
 
     for name, (rgb, metalness, roughness, emissive) in FINISHES.items():
-        glb["materials"].append({
+        material = {
             "name": name, "emissiveFactor": emissive,
             "pbrMetallicRoughness": {
                 "baseColorFactor": (*rgb, 1), "metallicFactor": metalness, "roughnessFactor": roughness,
             },
-        })
+        }
+        if name in GLASS_TRANSMISSION:
+            material["extensions"] = {
+                "KHR_materials_transmission": {"transmissionFactor": GLASS_TRANSMISSION[name]},
+            }
+        glb["materials"].append(material)
 
     for i, (name, finish, points, normals, faces) in enumerate(model()):
         attributes = {

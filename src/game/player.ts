@@ -3,6 +3,8 @@ import type { TerrainConformer } from './terrain-conform.ts';
 import { PlayerAvatar } from './visual/avatar.ts';
 
 const spawn = { x: 18.0, z: 6.85, yaw: 0.9 };
+const startingPitch = -0.015;
+const startingDistance = 6.1;
 
 export class PlayerControls {
   enabled = false;
@@ -15,8 +17,8 @@ export class PlayerControls {
   private readonly target = new Vector3();
   private readonly motion = new Vector3();
   private yaw = spawn.yaw;
-  private pitch = 0.23;
-  private distance = 5.5;
+  private pitch = startingPitch;
+  private distance = startingDistance;
   private cameraHeight = 0;
   private phase = 0;
   private gait = 0;
@@ -54,8 +56,8 @@ export class PlayerControls {
   reset(): void {
     this.clearInput();
     this.yaw = spawn.yaw;
-    this.pitch = 0.23;
-    this.distance = 5.5;
+    this.pitch = startingPitch;
+    this.distance = startingDistance;
     this.phase = 0;
     this.gait = 0;
     this.running = 0;
@@ -132,7 +134,7 @@ export class PlayerControls {
 
   private placeCamera(): void {
     const { position } = this.avatar.root;
-    this.target.set(position.x, this.cameraHeight + 1.16, position.z);
+    this.target.set(position.x, this.cameraHeight + 1.67, position.z);
     const radius = this.distance * Math.cos(this.pitch);
     const x = this.target.x + radius * Math.sin(this.yaw);
     const z = this.target.z + radius * Math.cos(this.yaw);
@@ -160,7 +162,7 @@ export class PlayerControls {
   private readonly pointerMove = (event: PointerEvent): void => {
     if (!this.enabled || event.pointerId !== this.pointer) return;
     this.yaw -= event.movementX * 0.005;
-    this.pitch = MathUtils.clamp(this.pitch + event.movementY * 0.005, 0.03, 1.08);
+    this.pitch = MathUtils.clamp(this.pitch + event.movementY * 0.005, -0.36, 1.08);
     this.placeCamera();
   };
 

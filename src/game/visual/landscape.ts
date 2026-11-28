@@ -117,14 +117,20 @@ const pathControls = [
 const pathCurve = new CatmullRomCurve3(pathControls.map(([x, z]) => new Vector3(x, 0, z)));
 const pathPoints = pathCurve.getSpacedPoints(108);
 
-function ribbon(width: number, yOffset: number, color: number, line = false): Mesh {
+const promenadePoints = new CatmullRomCurve3([
+  new Vector3(22.85, 0, 11.5), new Vector3(25.3, 0, 10.15), new Vector3(28.3, 0, 7.15),
+  new Vector3(30.8, 0, 2.95), new Vector3(32.1, 0, -4.1), new Vector3(32.25, 0, -11.75),
+  new Vector3(34.15, 0, -19.5), new Vector3(38.25, 0, -24.7), new Vector3(43.5, 0, -29.5),
+]).getSpacedPoints(90);
+
+function ribbon(width: number, yOffset: number, color: number, line = false, points = pathPoints): Mesh {
   const vertices: number[] = [];
   const indices: number[] = [];
   const across = 5;
-  for (let i = 0; i < pathPoints.length; i += 1) {
-    const point = pathPoints[i]!;
-    const before = pathPoints[Math.max(0, i - 1)]!;
-    const after = pathPoints[Math.min(pathPoints.length - 1, i + 1)]!;
+  for (let i = 0; i < points.length; i += 1) {
+    const point = points[i]!;
+    const before = points[Math.max(0, i - 1)]!;
+    const after = points[Math.min(points.length - 1, i + 1)]!;
     const length = Math.hypot(after.x - before.x, after.z - before.z);
     const normalX = (after.z - before.z) / length;
     const normalZ = -(after.x - before.x) / length;
@@ -132,10 +138,12 @@ function ribbon(width: number, yOffset: number, color: number, line = false): Me
       const offset = (j / across - 0.5) * width + (line ? 1.365 : 0);
       const x = point.x + normalX * offset;
       const z = point.z + normalZ * offset;
-      const bridge = smooth(27, 37, i) * smooth(78, 99, i);
-      const y = Math.max(landHeight(x, z), 0.05 + bridge * 0.24) + yOffset;
+      const bridge = points === pathPoints ? smooth(27, 37, i) * smooth(78, 99, i) : 0;
+      const startBlend = points === promenadePoints ? 0.1 * (1 - smooth(0, 9, i)) : 0;
+      const y = Math.max(landHeight(x, z), 0.05 + bridge * 0.24) + yOffset - startBlend;
       vertices.push(x, y, z);
-      if (i < pathPoints.length - 1 && j < across) {
+      if (i < points.length - 1 && j < across) {
+        if (line && points === promenadePoints && i < 7) continue;
         const index = i * (across + 1) + j;
         const next = index + across + 1;
         indices.push(index, next, index + 1, index + 1, next, next + 1);
@@ -154,6 +162,16 @@ function ribbon(width: number, yOffset: number, color: number, line = false): Me
 export function makeWalkway(): Group {
   const root = new Group();
   root.add(ribbon(3.45, 0.13, 0x9aaf78), ribbon(3.17, 0.17, 0xf6efd6), ribbon(0.025, 0.18, 0x9fbcad, true));
+  return root;
+}
+
+export function makePromenade(): Group {
+  const root = new Group();
+  root.add(
+    ribbon(3.56, 0.19, 0x9aaf78, false, promenadePoints),
+    ribbon(3.32, 0.225, 0xf6efd6, false, promenadePoints),
+    ribbon(0.033, 0.238, 0x6caaa9, true, promenadePoints),
+  );
   return root;
 }
 

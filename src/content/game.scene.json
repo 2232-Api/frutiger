@@ -4,18 +4,18 @@
   "title": "The Glasswater Garden",
   "seed": 61989,
   "environment": {
-    "skyColor": "#8fbeff",
-    "fogColor": "#85e7ff",
-    "fogNear": 62,
-    "fogFar": 167,
-    "sunColor": "#ffd2a2",
-    "sunIntensity": 6.3379,
-    "sunAzimuth": 207.0469,
-    "sunElevation": 14,
-    "exposure": 0.93,
+    "skyColor": "#1593e9",
+    "fogColor": "#a5ddf3",
+    "fogNear": 80,
+    "fogFar": 178,
+    "sunColor": "#fff4dc",
+    "sunIntensity": 2.65,
+    "sunAzimuth": -39,
+    "sunElevation": 44,
+    "exposure": 0.91,
     "waterColor": "#087f98",
     "waterMotion": 0.67,
-    "reflections": 1.05,
+    "reflections": 0.91,
     "vegetation": 1,
     "bloom": 0.095
   },
@@ -285,9 +285,9 @@
       "name": "North woodland",
       "assetId": "distant-woodland",
       "position": [
-        -5,
-        6.33,
-        -54
+        -6,
+        0,
+        -78
       ],
       "rotation": [
         0,
@@ -298,16 +298,17 @@
         1.15,
         1.15,
         1.15
-      ]
+      ],
+      "conformToTerrain": true
     },
     {
       "id": "far-north-woodland",
       "name": "Far north woodland",
       "assetId": "distant-woodland",
       "position": [
-        31,
-        6.896,
-        -66
+        38,
+        0,
+        -78.5
       ],
       "rotation": [
         0,
@@ -318,16 +319,17 @@
         1.53,
         1.53,
         1.53
-      ]
+      ],
+      "conformToTerrain": true
     },
     {
       "id": "east-woodland",
       "name": "East woodland",
       "assetId": "distant-woodland",
       "position": [
-        45,
-        8.149,
-        -47
+        65,
+        0,
+        -55
       ],
       "rotation": [
         0,
@@ -338,7 +340,8 @@
         1.08,
         1.08,
         1.08
-      ]
+      ],
+      "conformToTerrain": true
     },
     {
       "id": "outer-east-woodland",
@@ -465,9 +468,9 @@
       "name": "Waterside path light",
       "assetId": "luma-chime",
       "position": [
-        22.1,
-        0.123,
-        10.7
+        26.05,
+        0,
+        13.03
       ],
       "rotation": [
         0,
@@ -478,7 +481,8 @@
         0.86,
         0.86,
         0.86
-      ]
+      ],
+      "conformToTerrain": true
     },
     {
       "id": "bridge-light",
@@ -499,6 +503,961 @@
         0.75,
         0.75
       ]
+    },
+    {
+      "id": "west-fern-tower",
+      "name": "West Fern tower",
+      "assetId": "terrace-tower",
+      "position": [
+        -52,
+        7.7941,
+        -46
+      ],
+      "rotation": [
+        0,
+        1.52,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.79,
+        0.88
+      ]
+    },
+    {
+      "id": "fern-gardens-tower",
+      "name": "Fern Gardens tower",
+      "assetId": "terrace-tower",
+      "position": [
+        -37,
+        7.2352,
+        -50
+      ],
+      "rotation": [
+        0,
+        0.46,
+        0
+      ],
+      "scale": [
+        1.12,
+        0.94,
+        1.12
+      ]
+    },
+    {
+      "id": "north-fern-tower",
+      "name": "North Fern tower",
+      "assetId": "terrace-tower",
+      "position": [
+        -23.3,
+        3.7851,
+        -66
+      ],
+      "rotation": [
+        0,
+        -0.82,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.72,
+        0.87
+      ]
+    },
+    {
+      "id": "west-lantern-tower",
+      "name": "West Lantern tower",
+      "assetId": "lantern-tower",
+      "position": [
+        4.3,
+        7.3537,
+        -56.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.89,
+        0.94,
+        0.89
+      ]
+    },
+    {
+      "id": "east-lantern-tower",
+      "name": "East Lantern tower",
+      "assetId": "lantern-tower",
+      "position": [
+        25.5,
+        8.4417,
+        -56.4
+      ],
+      "rotation": [
+        0,
+        0.9,
+        0
+      ],
+      "scale": [
+        0.98,
+        0.95,
+        0.98
+      ]
+    },
+    {
+      "id": "sun-lantern-tower",
+      "name": "Sun Lantern tower",
+      "assetId": "lantern-tower",
+      "position": [
+        48.9,
+        8.0386,
+        -44.7
+      ],
+      "rotation": [
+        0,
+        1.6,
+        0
+      ],
+      "scale": [
+        1.12,
+        1,
+        1.12
+      ]
+    },
+    {
+      "id": "fern-skywalk",
+      "name": "Fern Gardens skywalk",
+      "assetId": "glass-skybridge",
+      "position": [
+        -44.5,
+        15.1,
+        -48
+      ],
+      "rotation": [
+        0,
+        0.2606,
+        0
+      ],
+      "scale": [
+        0.7078,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "upper-lantern-skywalk",
+      "name": "Upper Lantern skywalk",
+      "assetId": "glass-skybridge",
+      "position": [
+        14.9,
+        33.2,
+        -56.5
+      ],
+      "rotation": [
+        0,
+        -0.0094,
+        0
+      ],
+      "scale": [
+        1.0438,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "lower-lantern-skywalk",
+      "name": "Lower Lantern skywalk",
+      "assetId": "glass-skybridge",
+      "position": [
+        14.9,
+        19.55,
+        -56.5
+      ],
+      "rotation": [
+        0,
+        -0.0094,
+        0
+      ],
+      "scale": [
+        1.0001,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "sun-lantern-skywalk",
+      "name": "Sun Lantern skywalk",
+      "assetId": "glass-skybridge",
+      "position": [
+        37.2,
+        15.85,
+        -50.55
+      ],
+      "rotation": [
+        0,
+        -0.4636,
+        0
+      ],
+      "scale": [
+        1.3101,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "hillside-promenade",
+      "name": "Hillside promenade",
+      "assetId": "garden-promenade",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "bay-orchard-canopy",
+      "name": "Bay orchard canopy",
+      "assetId": "garden-canopy",
+      "position": [
+        -12.5,
+        0,
+        -36.4
+      ],
+      "rotation": [
+        0,
+        -0.47,
+        0
+      ],
+      "scale": [
+        1.23,
+        1.19,
+        1.23
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "promenade-canopy",
+      "name": "Promenade orchard canopy",
+      "assetId": "garden-canopy",
+      "position": [
+        37.55,
+        0,
+        -8.15
+      ],
+      "rotation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        1.08,
+        1.07,
+        1.08
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "hill-orchard-canopy",
+      "name": "Hill orchard canopy",
+      "assetId": "garden-canopy",
+      "position": [
+        44,
+        0,
+        -31.55
+      ],
+      "rotation": [
+        0,
+        -0.8,
+        0
+      ],
+      "scale": [
+        1.19,
+        1.26,
+        1.19
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "arrival-petal-fountain",
+      "name": "Arrival petal fountain",
+      "assetId": "petal-fountain",
+      "position": [
+        26.23,
+        0,
+        3.75
+      ],
+      "rotation": [
+        0,
+        0.27,
+        0
+      ],
+      "scale": [
+        0.93,
+        0.93,
+        0.93
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "hill-petal-fountain",
+      "name": "Hill petal fountain",
+      "assetId": "petal-fountain",
+      "position": [
+        28.7,
+        0,
+        -14.9
+      ],
+      "rotation": [
+        0,
+        0.43,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "bay-petal-fountain",
+      "name": "Bay petal fountain",
+      "assetId": "petal-fountain",
+      "position": [
+        -6.9,
+        0,
+        -37.3
+      ],
+      "rotation": [
+        0,
+        0.51,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "southwater-bench",
+      "name": "Southwater bench",
+      "assetId": "park-bench",
+      "position": [
+        14.05,
+        0,
+        8.5
+      ],
+      "rotation": [
+        0,
+        -2.12,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "arrival-bench",
+      "name": "Arrival bench",
+      "assetId": "park-bench",
+      "position": [
+        24.15,
+        0,
+        7.21
+      ],
+      "rotation": [
+        0,
+        -2.86,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "promenade-bench",
+      "name": "Promenade bench",
+      "assetId": "park-bench",
+      "position": [
+        28.83,
+        0,
+        -3.3
+      ],
+      "rotation": [
+        0,
+        -1.65,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "garden-gate-bench",
+      "name": "Garden Gate bench",
+      "assetId": "park-bench",
+      "position": [
+        34.6,
+        0,
+        -13.9
+      ],
+      "rotation": [
+        0,
+        -1.21,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "hill-bench",
+      "name": "Hill bench",
+      "assetId": "park-bench",
+      "position": [
+        36.3,
+        0,
+        -23.95
+      ],
+      "rotation": [
+        0,
+        -1.24,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "bay-bench",
+      "name": "Bay bench",
+      "assetId": "park-bench",
+      "position": [
+        -9.05,
+        0,
+        -33.35
+      ],
+      "rotation": [
+        0,
+        0.68,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "bay-orchard-bench",
+      "name": "Bay Orchard bench",
+      "assetId": "park-bench",
+      "position": [
+        -16.55,
+        0,
+        -34.55
+      ],
+      "rotation": [
+        0,
+        0.26,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "southwater-planter",
+      "name": "Southwater flower planter",
+      "assetId": "flower-planter",
+      "position": [
+        12.67,
+        0,
+        6.66
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.77,
+        0.77,
+        0.77
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "entry-planter",
+      "name": "Entry flower planter",
+      "assetId": "flower-planter",
+      "position": [
+        20.28,
+        0,
+        4.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "arrival-planter",
+      "name": "Arrival flower planter",
+      "assetId": "flower-planter",
+      "position": [
+        25,
+        0,
+        6.78
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "arrival-fountain-planter",
+      "name": "Fountain flower planter",
+      "assetId": "flower-planter",
+      "position": [
+        26.18,
+        0,
+        0.82
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.89,
+        0.89,
+        0.89
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "shore-gate-planter",
+      "name": "Shore gate flower planter",
+      "assetId": "flower-planter",
+      "position": [
+        28.93,
+        0,
+        0.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "canopy-west-planter",
+      "name": "Canopy west flowers",
+      "assetId": "flower-planter",
+      "position": [
+        33.82,
+        0,
+        -5.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "canopy-east-planter",
+      "name": "Canopy east flowers",
+      "assetId": "flower-planter",
+      "position": [
+        35.75,
+        0,
+        -12.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.94,
+        0.94,
+        0.94
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "hill-planter",
+      "name": "Hillside flower planter",
+      "assetId": "flower-planter",
+      "position": [
+        32.05,
+        0,
+        -18.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "hill-landing-planter",
+      "name": "Hill landing flower planter",
+      "assetId": "flower-planter",
+      "position": [
+        39.73,
+        0,
+        -23.54
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "bay-east-planter",
+      "name": "Bay east flowers",
+      "assetId": "flower-planter",
+      "position": [
+        -7.55,
+        0,
+        -34.52
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "bay-west-planter",
+      "name": "Bay west flowers",
+      "assetId": "flower-planter",
+      "position": [
+        -14,
+        0,
+        -32.26
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.77,
+        0.77,
+        0.77
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "arrival-light",
+      "name": "Arrival promenade light",
+      "assetId": "luma-chime",
+      "position": [
+        29.89,
+        0,
+        8.05
+      ],
+      "rotation": [
+        0,
+        0.7,
+        0
+      ],
+      "scale": [
+        0.83,
+        0.83,
+        0.83
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "shore-gate-light",
+      "name": "Shore gate light",
+      "assetId": "luma-chime",
+      "position": [
+        28.65,
+        0,
+        -1.03
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "canopy-light",
+      "name": "Orchard canopy light",
+      "assetId": "luma-chime",
+      "position": [
+        30.25,
+        0,
+        -8.1
+      ],
+      "rotation": [
+        0,
+        1.48,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "hill-light",
+      "name": "Hill promenade light",
+      "assetId": "luma-chime",
+      "position": [
+        35.56,
+        0,
+        -18.2
+      ],
+      "rotation": [
+        0,
+        0.74,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "hill-overlook-light",
+      "name": "Hill Overlook light",
+      "assetId": "luma-chime",
+      "position": [
+        40,
+        0,
+        -25
+      ],
+      "rotation": [
+        0,
+        0.92,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "bay-orchard-light",
+      "name": "Bay orchard light",
+      "assetId": "luma-chime",
+      "position": [
+        -9.17,
+        0,
+        -33.7
+      ],
+      "rotation": [
+        0,
+        0.43,
+        0
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "terrace-foothill-grove",
+      "name": "Terrace foothill grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        -34,
+        0,
+        -37
+      ],
+      "rotation": [
+        0,
+        1.18,
+        0
+      ],
+      "scale": [
+        0.81,
+        0.81,
+        0.81
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "fern-slope-grove",
+      "name": "Fern gardens slope grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        -48,
+        0,
+        -34
+      ],
+      "rotation": [
+        0,
+        2.65,
+        0
+      ],
+      "scale": [
+        0.89,
+        0.89,
+        0.89
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "lantern-bay-grove",
+      "name": "Lantern Bay grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        11,
+        0,
+        -43
+      ],
+      "rotation": [
+        0,
+        2.75,
+        0
+      ],
+      "scale": [
+        0.77,
+        0.77,
+        0.77
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "eastern-hill-grove",
+      "name": "East trail grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        39.85,
+        0,
+        -16.2
+      ],
+      "rotation": [
+        0,
+        2.2,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ],
+      "conformToTerrain": true
+    },
+    {
+      "id": "orchard-slope-grove",
+      "name": "Orchard slope grove",
+      "assetId": "ornamental-grove",
+      "position": [
+        49.7,
+        0,
+        -29.7
+      ],
+      "rotation": [
+        0,
+        0.25,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "conformToTerrain": true
     }
   ]
 }

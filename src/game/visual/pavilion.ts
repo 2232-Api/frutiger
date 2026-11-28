@@ -4,6 +4,7 @@ import {
   TubeGeometry, Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { paneGlass, solidGlass } from "./glass.ts";
 
 type EC = (angle: number) => number;
 
@@ -73,10 +74,6 @@ export function makePavilion(): Group {
     color: 0x67c4ca, roughness: 0.16, metalness: 0.23, clearcoat: 0.78, side: DoubleSide,
   });
   const frame = new MeshStandardMaterial({ color: 0xdae9e6, metalness: 0.5, roughness: 0.32, side: DoubleSide });
-  const glass = new MeshPhysicalMaterial({
-    color: 0x8adfe7, metalness: 0.18, opacity: 0.39, transparent: true, depthWrite: false,
-    roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.07, side: DoubleSide,
-  });
   const inner = new MeshStandardMaterial({ color: 0x4d9290, metalness: 0.12, roughness: 0.52 });
   const pale = new MeshStandardMaterial({ color: 0xe7e4cb, roughness: 0.64, side: DoubleSide });
   const highlights = new MeshStandardMaterial({
@@ -93,9 +90,7 @@ export function makePavilion(): Group {
   add(root, plate(5.89, 2.79, 0.094, 0.76), aqua);
   add(root, plate(2.9, 1.46, 0.2, 0.895), pale);
   add(root, plate(2.72, 1.41, 0.072, 1.01), porcelain);
-  const centerpiece = add(root, new SphereGeometry(0.7, 23, 14), new MeshPhysicalMaterial({
-    color: 0x7ed4df, metalness: 0.28, roughness: 0.12, clearcoat: 0.97,
-  }), false, false);
+  const centerpiece = add(root, new SphereGeometry(0.7, 23, 14), solidGlass(0.93), false, false);
   centerpiece.position.y = 1.92;
   centerpiece.scale.set(1.14, 0.89, 1);
   const rings: BufferGeometry[] = [];
@@ -116,8 +111,7 @@ export function makePavilion(): Group {
   const upperRound: EC = (angle) => 5.17 + side(angle) * 0.48;
   const centerRoof: EC = (angle) => 5.42 + Math.sin(angle + 0.24) * 0.16;
   const noDoor = (angle: number) => angle < 0.95 || angle > 1.33;
-  const glassMesh = add(root, band(9.83, 5.16, 9.11, 4.8, constant(0.53), glassTop, noDoor), glass, false, false);
-  glassMesh.renderOrder = 1;
+  add(root, band(9.83, 5.16, 9.11, 4.8, constant(0.53), glassTop, noDoor), paneGlass(0.044), false, false);
 
   const columns: BufferGeometry[] = [];
   for (let i = 0; i < 36; i += 1) {
@@ -142,7 +136,8 @@ export function makePavilion(): Group {
   add(root, band(10.7, 5.63, 7.21, 3.63, (angle) => roofEdge(angle) + 0.48, upperRound), porcelain);
   add(root, band(7.21, 3.63, 4.88, 2.42, upperRound, centerRoof), porcelain);
   add(root, band(4.88, 2.42, 4.63, 2.28, centerRoof, (angle) => centerRoof(angle) + 0.045), aqua);
-  add(root, band(4.63, 2.28, 0.001, 0.001, (angle) => centerRoof(angle) + 0.045, constant(5.98)), aqua);
+  add(root, band(4.63, 2.28, 0.001, 0.001, (angle) => centerRoof(angle) + 0.045, constant(5.98)),
+    paneGlass(0.048), false, false);
 
   const steps: BufferGeometry[] = [];
   for (let i = 0; i < 3; i += 1) {

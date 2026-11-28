@@ -12,7 +12,7 @@ import {
   type AssetRecord, type EnvironmentSettings, type SceneData, type SceneObject,
 } from '../world/scene.ts';
 import { ModelLibrary, disposeObject } from './assets.ts';
-import { scenarios, type Scenario } from './camera.ts';
+import { gardenTour, scenarios, type Scenario } from './camera.ts';
 import { PlayerControls } from './player.ts';
 import { TerrainConformer } from './terrain-conform.ts';
 import { buildProceduralAsset, createEnvironment, updateArtObject } from './visual/scene-art.ts';
@@ -24,9 +24,14 @@ const registry = parseRegistry(registryDocument);
 const assets = new Map(registry.assets.map((asset) => [asset.id, asset]));
 const fixedStep = 1 / 60;
 const tourLength = 60;
-const poses = [scenarios.wide, scenarios.detail, scenarios.garden];
-const tourPositions = new CatmullRomCurve3(poses.map(({ position }) => new Vector3(...position)), true);
-const tourTargets = new CatmullRomCurve3(poses.map(({ target }) => new Vector3(...target)), true);
+function tourCurves(poses: typeof gardenTour) {
+  return {
+    positions: new CatmullRomCurve3(poses.map(({ position }) => new Vector3(...position)), true),
+    targets: new CatmullRomCurve3(poses.map(({ target }) => new Vector3(...target)), true),
+  };
+}
+const benchmarkTour = tourCurves([scenarios.wide, scenarios.detail, scenarios.garden]);
+const waterfrontTour = tourCurves(gardenTour);
 
 function setTransform(root: Object3D, object: SceneObject): void {
   root.name = object.name;
@@ -70,6 +75,7 @@ export class GameRuntime {
   private frameMs = 0;
   private drawMs = 0;
   private tourStartedAt: number | undefined;
+  private tour = waterfrontTour;
 
   constructor(container: HTMLElement, renderer: WebGPURenderer, options: RuntimeOptions) {
     this.container = container;
@@ -245,6 +251,7 @@ export class GameRuntime {
 
   toggleTour(): void {
     this.tourStartedAt = this.touring ? undefined : this.simulationTime;
+    this.tour = waterfrontTour;
     this.showPlayer(!this.touring);
   }
 
@@ -274,6 +281,7 @@ export class GameRuntime {
     this.setActive(false);
     this.simulationTime = 0;
     this.setScenario('wide');
+    this.tour = benchmarkTour;
     this.tourStartedAt = 0;
     this.setActive(true);
   }
@@ -355,8 +363,8 @@ export class GameRuntime {
       if (this.player?.visible) this.player.update(delta, this.simulationTime);
     } else {
       const progress = ((this.simulationTime - this.tourStartedAt) % tourLength) / tourLength;
-      tourPositions.getPointAt(progress, this.camera.position);
-      this.camera.lookAt(tourTargets.getPointAt(progress, this.tourTarget));
+      this.tour.positions.getPointAt(progress, this.camera.position);
+      this.camera.lookAt(this.tour.targets.getPointAt(progress, this.tourTarget));
     }
     this.updateArt();
   }

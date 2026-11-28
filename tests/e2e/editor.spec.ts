@@ -88,7 +88,8 @@ test('filter the two-column thumbnail-only picker and drag an asset into the sce
   await expect.poll(() => categories.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 
   const cards = page.locator('#asset-list').getByRole('button');
-  await expect(cards).toHaveCount(11);
+  const approved = registrySource.assets.filter(({ status }) => status === 'approved');
+  await expect(cards).toHaveCount(approved.length);
   const first = (await cards.nth(0).boundingBox())!;
   const second = (await cards.nth(1).boundingBox())!;
   expect(first.y).toBeCloseTo(second.y);
@@ -97,8 +98,8 @@ test('filter the two-column thumbnail-only picker and drag an asset into the sce
   await expect(cards.nth(1)).toHaveText('');
 
   await categories.getByRole('button', { name: 'Water', exact: true }).click();
-  await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toHaveAttribute('aria-label', 'Place Clearwater pond');
+  await expect(cards).toHaveCount(approved.filter(({ category }) => category === 'Water').length);
+  await expect(page.getByRole('button', { name: 'Place Clearwater pond', exact: true })).toBeVisible();
   const search = page.getByRole('searchbox', { name: 'Search assets' });
   await search.fill('grove');
   await expect(cards).toHaveCount(0);

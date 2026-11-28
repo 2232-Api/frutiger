@@ -117,6 +117,100 @@
       "license": "Original project asset",
       "status": "approved",
       "path": "game-assets/luma-chime.glb"
+    },
+    {
+      "id": "terrace-tower",
+      "name": "Spiral garden tower",
+      "conformOnPlacement": true,
+      "kind": "procedural",
+      "category": "Architecture",
+      "source": "src/game/visual/sky-gardens.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
+    },
+    {
+      "id": "lantern-tower",
+      "name": "Lantern garden tower",
+      "conformOnPlacement": true,
+      "kind": "procedural",
+      "category": "Architecture",
+      "source": "src/game/visual/sky-gardens.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
+    },
+    {
+      "id": "glass-skybridge",
+      "name": "Glass skybridge",
+      "kind": "procedural",
+      "category": "Architecture",
+      "source": "src/game/visual/sky-gardens.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
+    },
+    {
+      "id": "garden-canopy",
+      "name": "Orchard canopy",
+      "conformOnPlacement": true,
+      "kind": "procedural",
+      "category": "Architecture",
+      "source": "src/game/visual/park-furnishings.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
+    },
+    {
+      "id": "garden-promenade",
+      "name": "Hillside promenade",
+      "kind": "procedural",
+      "category": "Architecture",
+      "source": "src/game/visual/landscape.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
+    },
+    {
+      "id": "park-bench",
+      "name": "Cedar promenade bench",
+      "conformOnPlacement": true,
+      "kind": "procedural",
+      "category": "Decor",
+      "source": "src/game/visual/park-furnishings.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
+    },
+    {
+      "id": "flower-planter",
+      "name": "Porcelain flower planter",
+      "conformOnPlacement": true,
+      "kind": "procedural",
+      "category": "Vegetation",
+      "source": "src/game/visual/park-furnishings.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
+    },
+    {
+      "id": "petal-fountain",
+      "name": "Petal fountain",
+      "conformOnPlacement": true,
+      "kind": "procedural",
+      "category": "Water",
+      "source": "src/game/visual/park-furnishings.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original model inspired by the user-supplied planted architecture and waterfront park references.",
+      "status": "approved"
     }
   ],
   "runtimeAssets": [
