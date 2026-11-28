@@ -33,17 +33,36 @@ test('a failed GLB request is presented as a recoverable startup error', async (
   await expect(page.getByRole('alert')).toContainText('Could not load');
 });
 
-test('explore, reset the view, and resize through the regular game controls', async ({ page }) => {
+test('walk, orbit, tour, and reset through the third-person game controls', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   const first = await openBenchmark(page, 'webgl', false);
+  expect(first.player).toBeDefined();
   const canvas = page.getByLabel('Garden viewport', { exact: true });
   await canvas.focus();
   await page.keyboard.down('w');
-  await expect.poll(async () => (await snapshot(page)).camera).not.toEqual(first.camera);
+  await expect.poll(async () => (await snapshot(page)).player?.gaitPhase).toBeGreaterThan(0.1);
   await page.keyboard.up('w');
+  const walked = await snapshot(page);
+  expect(walked.player?.position).not.toEqual(first.player?.position);
+  expect(walked.camera).not.toEqual(first.camera);
+
+  await page.mouse.move(450, 400);
+  await page.mouse.down();
+  await page.mouse.move(640, 400, { steps: 4 });
+  await page.mouse.up();
+  const orbited = await snapshot(page);
+  expect(orbited.camera[0]).not.toBe(walked.camera[0]);
+  expect(orbited.player?.position).toEqual(walked.player?.position);
+
+  await page.getByRole('button', { name: 'Guided tour', exact: true }).click();
+  await expect.poll(async () => (await snapshot(page)).player).toBeUndefined();
+  await page.getByRole('button', { name: 'End tour', exact: true }).click();
+  expect((await snapshot(page)).player?.position).toEqual(walked.player?.position);
 
   await page.getByRole('button', { name: 'Reset view', exact: true }).click();
-  expect((await snapshot(page)).camera).toEqual(first.camera);
+  const reset = await snapshot(page);
+  expect(reset.camera).toEqual(first.camera);
+  expect(reset.player).toEqual(first.player);
   await page.setViewportSize({ width: 1100, height: 720 });
   await expect.poll(async () => Math.round((await canvas.boundingBox())?.width ?? 0)).toBe(1100);
   expect(errors).toEqual([]);

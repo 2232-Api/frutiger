@@ -12,7 +12,8 @@ import {
   type AssetRecord, type EnvironmentSettings, type SceneData, type SceneObject,
 } from '../world/scene.ts';
 import { ModelLibrary, disposeObject } from './assets.ts';
-import { ExploreControls, scenarios, type Scenario } from './camera.ts';
+import { scenarios, type Scenario } from './camera.ts';
+import { PlayerControls } from './player.ts';
 import { TerrainConformer } from './terrain-conform.ts';
 import { buildProceduralAsset, createEnvironment, updateArtObject } from './visual/scene-art.ts';
 
@@ -49,11 +50,11 @@ export class GameRuntime {
   private readonly terrain = new TerrainConformer();
   private readonly root = new Group();
   private readonly observer: ResizeObserver;
-  private readonly exploration: ExploreControls | undefined;
   private readonly scenePass;
   private readonly glow;
   private readonly pipeline: RenderPipeline;
   private readonly tourTarget = new Vector3();
+  private player: PlayerControls | undefined;
   private mounted = new Map<string, MountedAsset>();
   private environment: ReturnType<typeof createEnvironment> | undefined;
   private settings: EnvironmentSettings = defaultEnvironment;
@@ -106,8 +107,6 @@ export class GameRuntime {
       this.controls.minDistance = 2;
       this.controls.maxDistance = 125;
       this.controls.maxPolarAngle = Math.PI / 2 + 0.06;
-    } else {
-      this.exploration = new ExploreControls(this.canvas, this.camera);
     }
     this.setScenario('wide');
 
@@ -174,6 +173,7 @@ export class GameRuntime {
       setTransform(instance.root, object);
     }
     this.terrain.apply(this.root, data.objects, this.mounted);
+    if (this.player) this.terrain.updatePlayerSurfaces(this.root, this.mounted);
 
     if (this.seed !== data.seed) {
       this.environment?.dispose();
@@ -214,8 +214,7 @@ export class GameRuntime {
   setScenario(id: Scenario): void {
     const { position, target } = scenarios[id];
     this.tourStartedAt = undefined;
-    this.exploration?.reset();
-    if (this.exploration) this.exploration.enabled = this.active;
+    this.showPlayer(false);
     this.camera.position.set(...position);
     this.camera.lookAt(...target);
     if (this.controls) {
@@ -228,21 +227,33 @@ export class GameRuntime {
     this.setScenario('wide');
   }
 
+  resetPlayer(): void {
+    if (this.controls) return;
+    if (!this.player) {
+      this.terrain.updatePlayerSurfaces(this.root, this.mounted);
+      this.player = new PlayerControls(this.canvas, this.camera, this.terrain, this.scene);
+    }
+    this.tourStartedAt = undefined;
+    this.player.reset();
+    this.showPlayer(true);
+    if (!this.active) this.render();
+  }
+
   get touring(): boolean {
     return this.tourStartedAt !== undefined;
   }
 
   toggleTour(): void {
     this.tourStartedAt = this.touring ? undefined : this.simulationTime;
-    if (this.exploration) this.exploration.enabled = this.active && !this.touring;
+    this.showPlayer(!this.touring);
   }
 
   setActive(active: boolean): void {
     if (this.disposed || this.active === active) return;
     this.active = active;
-    if (this.exploration) {
-      this.exploration.enabled = active && !this.touring;
-      if (!active) this.exploration.reset();
+    if (this.player) {
+      this.player.enabled = active && this.player.visible;
+      if (!active) this.player.clearInput();
     }
     this.lastFrame = 0;
     this.accumulator = 0;
@@ -280,6 +291,7 @@ export class GameRuntime {
       displayWidth: this.canvas.clientWidth, displayHeight: this.canvas.clientHeight,
       drawCalls: render.drawCalls, triangles: render.triangles, textureBytes: memory.texturesSize,
       camera: this.camera.position.toArray(), objectCount: this.objects.size,
+      player: this.player?.visible ? this.player.snapshot() : undefined,
     };
   }
 
@@ -289,7 +301,7 @@ export class GameRuntime {
     this.disposed = true;
     this.revision += 1;
     this.observer.disconnect();
-    this.exploration?.dispose();
+    this.player?.dispose();
     this.controls?.dispose();
     for (const instance of this.mounted.values()) this.remove(instance);
     this.mounted.clear();
@@ -340,13 +352,19 @@ export class GameRuntime {
   private simulate(delta: number): void {
     this.simulationTime += delta;
     if (this.tourStartedAt === undefined) {
-      this.exploration?.update(delta);
+      if (this.player?.visible) this.player.update(delta, this.simulationTime);
     } else {
       const progress = ((this.simulationTime - this.tourStartedAt) % tourLength) / tourLength;
       tourPositions.getPointAt(progress, this.camera.position);
       this.camera.lookAt(tourTargets.getPointAt(progress, this.tourTarget));
     }
     this.updateArt();
+  }
+
+  private showPlayer(visible: boolean): void {
+    if (!this.player) return;
+    this.player.enabled = this.active && visible;
+    this.player.setVisible(visible);
   }
 
   private updateArt(): void {
@@ -382,7 +400,10 @@ export async function createRuntime(container: HTMLElement, scene: SceneData, op
   const runtime = new GameRuntime(container, renderer, options);
   try {
     await runtime.setScene(scene);
-    if (!options.paused) runtime.setActive(true);
+    if (!options.paused) {
+      runtime.resetPlayer();
+      runtime.setActive(true);
+    }
     return runtime;
   } catch (error) {
     runtime.dispose();

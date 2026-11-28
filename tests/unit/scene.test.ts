@@ -21,6 +21,18 @@ describe('world data', () => {
     expect(() => parseScene({ ...scene, objects: [first, first] })).toThrow();
   });
 
+  it('accepts existing registries and keeps runtime assets out of authored scenes', () => {
+    const { runtimeAssets, ...olderRegistry } = registrySource;
+    const registry = parseRegistry(registrySource);
+    expect(parseRegistry(olderRegistry).assets).toEqual(registry.assets);
+    expect(() => parseRegistry({
+      ...registrySource, runtimeAssets: [{ ...runtimeAssets[0], id: registry.assets[0]!.id }],
+    })).toThrow(/Duplicate asset ID/);
+    const world = parseScene(sceneSource);
+    const player = { ...world.objects[0]!, assetId: runtimeAssets[0]!.id };
+    expect(() => validateSceneAssets({ ...world, objects: [player] }, registry)).toThrow(/Unknown asset/);
+  });
+
   it('rejects dangling parent references, parent cycles, and unknown asset IDs', () => {
     const scene = parseScene(sceneSource);
     const first = scene.objects[0]!;

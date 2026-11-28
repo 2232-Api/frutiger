@@ -11,7 +11,17 @@
 | 4. Production readiness | Static production build, browser smoke, and M4 benchmark verified. M1 Max sign-off remains pending. |
 | 5. Game direction | Awaiting an approved gameplay and world brief. |
 
+## Player mode
+
+The garden and editor Play preview start on the path with an original glossy blue avatar. It idles, walks, runs, and turns in third person. Its feet and contact shadow follow the rendered terrain and walkway. Movement stops at the pond edge where the ground dips below the water. General scenery collision is pending, so props can intersect the player or obscure the camera.
+
 ## Verification
+
+Third-person checks passed on Apple M4 and macOS 27.2 with Node 24.13.0 and headed Chrome 158.0.8127.37. `npm run check` passed with six unit tests. Nine browser behavior tests and the six wide, detail, and garden image comparisons passed. Player and editor Play captures were inspected separately on WebGPU and WebGL 2 at a 1440×900 browser viewport, DPR 1, and seed 61989. The garden checks used a fixed frame clock for idle, walk, run, and orbit. Both backends stopped the same run at the pond edge. The production build passed walk, orbit, and reset on both backends. The console and network checks reported no errors. Playwright WebKit 27.2 also rendered and walked the player with forced WebGL 2.
+
+Short guided-tour benchmark checks ran on the same M4 and headed Chrome at 1920×1080, DPR 1, with one run per backend, a 2-second warm-up, and 4 seconds of sampling. Both had a 16.7 ms median and 17.7 ms p99. The p95 was 17.5 ms on WebGPU and 17.6 ms on WebGL 2. Both reported zero browser errors. Local captures are under `artifacts/player-qa/` and benchmark reports are under `artifacts/benchmark/`.
+
+All editable numeric inspector fields now support live horizontal drags, direct entry, and single-step undo. The asset library has a scrollable category strip and a two-column thumbnail grid. On the M4, nine headed Chrome browser tests and six WebGPU/WebGL 2 benchmark image comparisons passed. The editor's drag, direct entry, undo, and category filtering were also verified in WebKit with WebGL 2.
 
 The asset picker now shows model thumbnails, and scene objects can persist **Conform to Terrain** through undo, redo, and JSON exchange. New vegetation placements conform by default. On the M4, seven headed Chrome browser checks and all six benchmark image comparisons passed. The unit suite checks that a grove on a transformed slope moves each trunk and its crown together and restores the authored matrices when conform is disabled. Both Chrome rendering backends were inspected on the same placement, and the WebKit editor smoke check confirmed the thumbnail and fitted height.
 
@@ -23,6 +33,6 @@ The production Chrome smoke check loaded the GLB, rendered both requested paths,
 
 The final scene has 24 authored objects. All six fixed screenshot comparisons passed at 1440×900. The wide, detail, and garden captures were also inspected on both backends. Comparison images are in [`tests/visual/__screenshots__/`](../tests/visual/__screenshots__/).
 
-At 1920×1080, three headed Chrome WebGPU runs on the M4 each reported 16.7 ms median, 17.6 ms p95, and 17.7 ms p99 after 10 seconds of warm-up and 60 seconds of sampling. The end-of-run counters were 188 draws, 778,203 triangles across render passes, and about 78.8 MiB of estimated texture memory. The benchmark recorded zero browser errors and writes its local report to `artifacts/benchmark/benchmark-auto.json`.
+In the full benchmark profile at 1920×1080, three headed Chrome WebGPU runs on the M4 each reported 16.7 ms median, 17.6 ms p95, and 17.7 ms p99 after 10 seconds of warm-up and 60 seconds of sampling. The end-of-run counters were 188 draws, 778,203 triangles across render passes, and about 78.8 MiB of estimated texture memory. The benchmark recorded zero browser errors.
 
 See [verification](VERIFICATION.md) for run commands and expected evidence. Record the machine, browser, backend, and outcomes with each milestone check.

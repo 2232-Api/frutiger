@@ -1,4 +1,5 @@
 import type { EnvironmentSettings, SceneObject } from "../world/scene";
+import { createNumericScrubber, type NumericEdit } from "./numeric-scrubber";
 
 export type TransformProperty = "position" | "rotation" | "scale";
 type NumberSetting = {
@@ -12,7 +13,6 @@ type EnvironmentControl = {
   min: number;
   max?: number;
   step: number;
-  slider?: boolean;
 } | {
   key: ColorSetting;
   label: string;
@@ -23,11 +23,11 @@ const environmentGroups: { label: string; open?: boolean; controls: EnvironmentC
     label: "Lighting",
     open: true,
     controls: [
-      { key: "sunIntensity", label: "Sun intensity", min: 0, max: 8, step: 0.1, slider: true },
+      { key: "sunIntensity", label: "Sun intensity", min: 0, max: 8, step: 0.1 },
       { key: "sunColor", label: "Sun color" },
       { key: "sunAzimuth", label: "Sun direction", min: -360, max: 360, step: 1 },
       { key: "sunElevation", label: "Sun elevation", min: 0, max: 90, step: 1 },
-      { key: "exposure", label: "Exposure", min: 0.1, max: 4, step: 0.05, slider: true },
+      { key: "exposure", label: "Exposure", min: 0.1, max: 4, step: 0.05 },
     ],
   },
   {
@@ -43,44 +43,38 @@ const environmentGroups: { label: string; open?: boolean; controls: EnvironmentC
     label: "Water and reflections",
     controls: [
       { key: "waterColor", label: "Water color" },
-      { key: "waterMotion", label: "Water motion", min: 0, max: 3, step: 0.05, slider: true },
-      { key: "reflections", label: "Reflections", min: 0, max: 2, step: 0.05, slider: true },
+      { key: "waterMotion", label: "Water motion", min: 0, max: 3, step: 0.05 },
+      { key: "reflections", label: "Reflections", min: 0, max: 2, step: 0.05 },
     ],
   },
   {
     label: "Vegetation and effects",
     controls: [
-      { key: "vegetation", label: "Vegetation density", min: 0, max: 1, step: 0.05, slider: true },
-      { key: "bloom", label: "Bloom", min: 0, max: 2, step: 0.05, slider: true },
+      { key: "vegetation", label: "Vegetation density", min: 0, max: 1, step: 0.05 },
+      { key: "bloom", label: "Bloom", min: 0, max: 2, step: 0.05 },
     ],
   },
 ];
 
-const transformRows: { key: TransformProperty; label: string }[] = [
-  { key: "position", label: "Position" },
-  { key: "rotation", label: "Rotation" },
-  { key: "scale", label: "Scale" },
+const transformRows: { key: TransformProperty; label: string; step: number; min?: number }[] = [
+  { key: "position", label: "Position", step: 0.1 },
+  { key: "rotation", label: "Rotation", step: 1 },
+  { key: "scale", label: "Scale", step: 0.02, min: 0.001 },
 ];
 
-function makeNumericInput(label: string, minimum?: number) {
-  const field = document.createElement("input");
-  field.type = "number";
-  field.step = "any";
-  if (minimum !== undefined) field.min = String(minimum);
-  field.setAttribute("aria-label", label);
-  return field;
-}
+type NumericField = ReturnType<typeof createNumericScrubber>;
 
 export function createInspector(
   transformPanel: HTMLElement,
   environmentPanel: HTMLElement,
-  onTransform: (key: TransformProperty, index: number, value: number) => void,
-  onEnvironment: (key: keyof EnvironmentSettings, value: string | number, commit: boolean) => void,
+  onTransform: (key: TransformProperty, index: number, value: number, edit: NumericEdit) => void,
+  onEnvironment: (key: keyof EnvironmentSettings, value: string | number, edit: NumericEdit) => void,
 ) {
-  const transformFields = new Map<TransformProperty, HTMLInputElement[]>();
-  const environmentFields = new Map<keyof EnvironmentSettings, { input: HTMLInputElement; readout?: HTMLElement }>();
+  const transformFields = new Map<TransformProperty, NumericField[]>();
+  const environmentFields = new Map<NumberSetting, NumericField>();
+  const colorFields = new Map<ColorSetting, HTMLInputElement>();
 
-  for (const { key, label } of transformRows) {
+  for (const { key, label, step, min } of transformRows) {
     const fieldset = document.createElement("fieldset");
     fieldset.className = "transform-row";
     const legend = document.createElement("legend");
@@ -93,14 +87,13 @@ export function createInspector(
       const axisText = document.createElement("span");
       axisText.className = `axis-${index}`;
       axisText.textContent = axis;
-      const input = makeNumericInput(`${label} ${axis}`, key === "scale" ? 0.001 : undefined);
-      input.addEventListener("change", () => {
-        const value = input.validity.valid ? input.valueAsNumber : Number.NaN;
-        onTransform(key, index, key === "rotation" ? value * Math.PI / 180 : value);
+      const field = createNumericScrubber({
+        label: `${label} ${axis}`, step, min,
+        onEdit: (value, edit) => onTransform(key, index, key === "rotation" ? value * Math.PI / 180 : value, edit),
       });
-      labelElement.append(axisText, input);
+      labelElement.append(axisText, field.element);
       coordinates.append(labelElement);
-      return input;
+      return field;
     });
 
     transformFields.set(key, fields);
@@ -121,35 +114,25 @@ export function createInspector(
       label.className = "environment-control";
       const title = document.createElement("span");
       title.textContent = control.label;
-      const input = document.createElement("input");
-      const numeric = "step" in control;
-      const slider = numeric && control.slider;
-      input.type = numeric ? slider ? "range" : "number" : "color";
-      input.id = `env-${control.key}`;
-      input.setAttribute("aria-label", control.label);
-      if (numeric) {
-        input.step = slider ? "any" : String(control.step);
-        input.min = String(control.min);
-        if (control.max !== undefined) input.max = String(control.max);
-      }
-      const readout = slider ? document.createElement("span") : undefined;
-      const getValue = () => numeric
-        ? !input.validity.rangeOverflow && !input.validity.rangeUnderflow ? input.valueAsNumber : Number.NaN
-        : input.value;
-      input.addEventListener("input", () => {
-        if (readout) readout.textContent = Number(Number(input.value).toFixed(2)).toString();
-        onEnvironment(control.key, getValue(), false);
-      });
-      input.addEventListener("change", () => onEnvironment(control.key, getValue(), true));
       label.append(title);
-      if (readout) {
-        label.classList.add("environment-slider");
-        readout.setAttribute("aria-hidden", "true");
-        readout.className = "range-readout";
-        label.append(input, readout);
-      } else label.append(input);
+      if ("step" in control) {
+        const field = createNumericScrubber({
+          ...control, onEdit: (value, edit) => onEnvironment(control.key, value, edit),
+        });
+        field.input.id = `env-${control.key}`;
+        label.append(field.element);
+        environmentFields.set(control.key, field);
+      } else {
+        const input = document.createElement("input");
+        input.type = "color";
+        input.id = `env-${control.key}`;
+        input.setAttribute("aria-label", control.label);
+        input.addEventListener("input", () => onEnvironment(control.key, input.value, "preview"));
+        input.addEventListener("change", () => onEnvironment(control.key, input.value, "commit"));
+        label.append(input);
+        colorFields.set(control.key, input);
+      }
       details.append(label);
-      environmentFields.set(control.key, { input, readout });
     }
     environmentPanel.append(details);
   }
@@ -157,25 +140,27 @@ export function createInspector(
   return {
     setObject(object: SceneObject | undefined, fittedY?: number) {
       for (const [key, fields] of transformFields) {
-        fields.forEach((field, index) => {
+        fields.forEach(({ input, setValue }, index) => {
           const followsTerrain = key === "position" && index === 1 && Boolean(object?.conformToTerrain);
-          field.readOnly = followsTerrain;
-          field.title = followsTerrain ? "Height follows the terrain" : "";
+          input.readOnly = followsTerrain;
+          input.title = followsTerrain ? "Height follows the terrain" : "Drag to adjust, or click to type";
           const coordinate = followsTerrain && fittedY !== undefined ? fittedY : object?.[key][index];
-          if (coordinate === undefined) {
-            field.value = "";
-            return;
-          }
-          const displayValue = key === "rotation" ? coordinate * 180 / Math.PI : coordinate;
-          field.value = String(Number(displayValue.toFixed(3)));
+          setValue(coordinate !== undefined && key === "rotation" ? coordinate * 180 / Math.PI : coordinate);
         });
       }
     },
+    setFittedHeight(value: number | undefined) {
+      const field = transformFields.get("position")?.[1];
+      if (value !== undefined && field?.input.readOnly) field.setValue(value);
+    },
     setEnvironment(settings: EnvironmentSettings) {
-      for (const [key, { input, readout }] of environmentFields) {
-        input.value = String(settings[key]);
-        if (readout) readout.textContent = Number(Number(input.value).toFixed(2)).toString();
-      }
+      const clearance = Math.min(0.01, (settings.fogFar - settings.fogNear) / 2);
+      const near = environmentFields.get("fogNear");
+      const far = environmentFields.get("fogFar");
+      if (near) near.input.max = String(settings.fogFar - clearance);
+      if (far) far.input.min = String(settings.fogNear + clearance);
+      for (const [key, field] of environmentFields) field.setValue(settings[key]);
+      for (const [key, field] of colorFields) field.value = settings[key];
     },
   };
 }

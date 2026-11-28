@@ -5,6 +5,112 @@ import { collectBrowserErrors } from '../browser';
 
 const fixtureName = 'Verification fixture';
 
+test('scrub numeric fields with live values, one-step undo, cancellation, and typing', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto('/editor/?backend=webgl');
+  await expect(page.locator('#editor-viewport[data-ready="true"]')).toBeVisible();
+  const tree = page.getByRole('list', { name: 'Scene hierarchy' });
+  await tree.getByRole('button', { name: 'Aurora pavilion', exact: true }).click();
+
+  const position = page.getByRole('spinbutton', { name: 'Position X', exact: true });
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  const start = (await position.boundingBox())!;
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(start.x - 32, start.y + start.height / 2, { steps: 8 });
+  await expect(position.locator('..')).toHaveAttribute('data-scrubbing', 'true');
+  await expect.poll(async () => Number(await position.inputValue())).toBeLessThan(5);
+  await expect(undo).toBeDisabled();
+  const adjusted = await position.inputValue();
+  await page.mouse.up();
+  await expect(position).toHaveValue(adjusted);
+  await expect(position.locator('..')).not.toHaveAttribute('data-scrubbing', 'true');
+  await undo.click();
+  await expect(position).toHaveValue('7');
+  await expect(undo).toBeDisabled();
+
+  const sun = page.getByRole('spinbutton', { name: 'Sun direction', exact: true });
+  await sun.scrollIntoViewIfNeeded();
+  const light = (await sun.boundingBox())!;
+  const x = light.x + light.width / 2;
+  const y = light.y + light.height / 2;
+  await page.mouse.move(x, y);
+  await page.keyboard.down('Alt');
+  await page.mouse.down();
+  await page.mouse.move(x - 36, y, { steps: 6 });
+  await expect(sun).toHaveValue('-49.8');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await page.keyboard.up('Alt');
+  await expect(sun).toHaveValue('-48');
+  await expect(undo).toBeDisabled();
+
+  await sun.click();
+  await expect(sun).toBeFocused();
+  await page.keyboard.type('-42.5');
+  await sun.press('Enter');
+  await expect(sun).toHaveValue('-42.5');
+  await undo.click();
+  await expect(sun).toHaveValue('-48');
+  await expect(undo).toBeDisabled();
+
+  const elevation = page.getByRole('spinbutton', { name: 'Sun elevation', exact: true });
+  await elevation.scrollIntoViewIfNeeded();
+  const angle = (await elevation.boundingBox())!;
+  await page.mouse.move(angle.x + 18, angle.y + angle.height / 2);
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.move(angle.x - 22, angle.y + angle.height / 2, { steps: 5 });
+  await expect(elevation).toHaveValue('0');
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  await undo.click();
+  await expect(elevation).toHaveValue('45');
+  expect(errors).toEqual([]);
+});
+
+test('filter the two-column thumbnail-only picker and drag an asset into the scene', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.goto('/editor/?backend=webgl');
+  const canvas = page.getByTestId('editor-viewport').locator('canvas').first();
+  await expect(canvas).toBeVisible();
+
+  const categories = page.getByRole('group', { name: 'Asset categories' });
+  await expect(categories.getByRole('button')).toHaveText(['All', 'Water', 'Terrain', 'Decor', 'Aerial', 'Architecture', 'Vegetation']);
+  await expect(categories.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(await categories.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await categories.hover();
+  await page.mouse.wheel(130, 0);
+  await expect.poll(() => categories.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+  const cards = page.locator('#asset-list').getByRole('button');
+  await expect(cards).toHaveCount(11);
+  const first = (await cards.nth(0).boundingBox())!;
+  const second = (await cards.nth(1).boundingBox())!;
+  expect(first.y).toBeCloseTo(second.y);
+  expect(second.x).toBeGreaterThan(first.x);
+  await expect(cards.nth(0)).toHaveText('');
+  await expect(cards.nth(1)).toHaveText('');
+
+  await categories.getByRole('button', { name: 'Water', exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toHaveAttribute('aria-label', 'Place Clearwater pond');
+  const search = page.getByRole('searchbox', { name: 'Search assets' });
+  await search.fill('grove');
+  await expect(cards).toHaveCount(0);
+  await categories.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toHaveAttribute('aria-label', 'Place Ornamental grove');
+  await search.clear();
+
+  await categories.getByRole('button', { name: 'Decor', exact: true }).click();
+  const light = page.getByRole('button', { name: 'Place Luma path light', exact: true });
+  await expect(light.locator('[data-thumbnail="ready"] img')).toBeVisible();
+  await light.dragTo(canvas, { targetPosition: { x: 250, y: 330 } });
+  await expect(page.getByRole('list', { name: 'Scene hierarchy' }).getByRole('button', { name: 'Luma path light', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('place, transform, undo, preview, and exchange a scene as JSON', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await page.goto('/editor/?backend=webgl');

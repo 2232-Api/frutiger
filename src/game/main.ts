@@ -62,7 +62,7 @@ try {
     if (!runtime.touring) runtime.focusViewport();
   });
   reset.addEventListener('click', () => {
-    runtime.setScenario('wide');
+    runtime.resetPlayer();
     updateTour(runtime);
     runtime.focusViewport();
   });

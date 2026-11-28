@@ -47,25 +47,33 @@ const sceneSchema = z.strictObject({
   objects: z.array(objectSchema),
 });
 
-const assetSchema = z.strictObject({
+const assetProvenance = {
   id: identifier,
   name: title,
-  kind: z.enum(['glb', 'procedural']),
   source: z.string().min(1),
   creator: z.string().min(1),
   license: z.string().min(1),
+  attribution: z.string().min(1).optional(),
+};
+
+const assetSchema = z.strictObject({
+  ...assetProvenance,
+  kind: z.enum(['glb', 'procedural']),
   category: title,
   status: z.enum(['approved', 'draft']),
   terrainSurface: z.boolean().optional(),
   conformOnPlacement: z.boolean().optional(),
   path: z.string().regex(/^game-assets\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.glb$/).optional(),
-  attribution: z.string().min(1).optional(),
 }).refine(({ kind, path }) => kind === 'glb' ? path !== undefined : path === undefined, {
   path: ['path'],
   message: 'Only GLB assets have a local game-assets path',
 });
 
-const registrySchema = z.strictObject({ version: z.literal(1), assets: z.array(assetSchema) });
+const registrySchema = z.strictObject({
+  version: z.literal(1),
+  assets: z.array(assetSchema),
+  runtimeAssets: z.array(z.strictObject(assetProvenance)).optional(),
+});
 
 export type Vector3Tuple = z.infer<typeof vector>;
 export type EnvironmentSettings = z.infer<typeof environmentSchema>;
@@ -127,6 +135,10 @@ export function parseRegistry(value: unknown): AssetRegistry {
     if (asset.path && paths.has(asset.path)) throw new Error(`Duplicate asset path: ${asset.path}`);
     ids.add(asset.id);
     if (asset.path) paths.add(asset.path);
+  }
+  for (const asset of registry.runtimeAssets ?? []) {
+    if (ids.has(asset.id)) throw new Error(`Duplicate asset ID: ${asset.id}`);
+    ids.add(asset.id);
   }
   return registry;
 }

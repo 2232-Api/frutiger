@@ -17,7 +17,8 @@ import {
 import { canOpenFile, canSaveFile, downloadScene, openSceneFile, saveSceneFile, type SceneFile } from "./files";
 import { SceneHistory } from "./history";
 import { createInspector, type TransformProperty } from "./inspector";
-import { AssetThumbnails } from "./asset-thumbnails";
+import { AssetPicker } from "./asset-picker";
+import type { NumericEdit } from "./numeric-scrubber";
 import "./editor.css";
 
 function element<Tag extends keyof HTMLElementTagNameMap>(id: string, tag: Tag): HTMLElementTagNameMap[Tag] {
@@ -35,6 +36,7 @@ const ui = {
   hierarchy: element("hierarchy", "ul"),
   count: element("object-count", "span"),
   assetSearch: element("search-assets", "input"),
+  assetCategories: element("asset-categories", "div"),
   assets: element("asset-list", "div"),
   empty: element("selection-empty", "p"),
   objectFields: element("object-fields", "div"),
@@ -73,23 +75,10 @@ const benchmark = parseScene(rawBenchmark);
 const history = new SceneHistory(benchmark);
 const approvedAssets = registry.assets.filter((asset) => asset.status === "approved");
 const assetsById = new Map(approvedAssets.map((asset) => [asset.id, asset]));
-const thumbnails = new AssetThumbnails();
-const thumbnailObserver = new IntersectionObserver((entries) => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting || !(entry.target instanceof HTMLImageElement)) continue;
-    const image = entry.target;
-    const asset = image.dataset.assetId && assetsById.get(image.dataset.assetId);
-    thumbnailObserver.unobserve(image);
-    if (!asset) continue;
-    const card = image.parentElement;
-    void thumbnails.get(asset).then((src) => {
-      if (!image.isConnected) return;
-      image.onload = () => { if (card) card.dataset.thumbnail = "ready"; };
-      image.onerror = () => { if (card) card.dataset.thumbnail = "unavailable"; };
-      image.src = src;
-    }).catch(() => { if (card) card.dataset.thumbnail = "unavailable"; });
-  }
-}, { root: ui.assets, rootMargin: "80px 0px" });
+const assetPicker = new AssetPicker({
+  list: ui.assets, categories: ui.assetCategories, search: ui.assetSearch,
+  assets: approvedAssets, onPlace: beginPlacement,
+});
 const ground = new Plane(new Vector3(0, 1, 0), 0);
 const raycaster = new Raycaster();
 const modes = Object.fromEntries(transformModes.map((mode) => [mode, ui[mode]]));
@@ -166,7 +155,7 @@ function refreshButtons() {
   const editing = !pending && Boolean(runtime) && !playRuntime;
   for (const control of [
     ui.open, ui.save, ui.saveAs, ui.import, ui.export, ui.snap,
-    ui.assetSearch, ui.preset, ui.objectName, ...Object.values(modes),
+    ui.preset, ui.objectName, ...Object.values(modes),
   ]) {
     control.disabled = !editing;
   }
@@ -179,7 +168,7 @@ function refreshButtons() {
   ui.transformFields.inert = !editing;
   ui.environmentFields.inert = !editing;
   ui.hierarchy.inert = !editing;
-  ui.assets.inert = !editing;
+  assetPicker.setDisabled(!editing);
   if (gizmo) gizmo.enabled = editing;
 }
 
@@ -249,62 +238,6 @@ function renderHierarchy() {
   ui.hierarchy.replaceChildren(fragment);
 }
 
-function renderAssets() {
-  const search = ui.assetSearch.value.trim().toLowerCase();
-  const matches = approvedAssets.filter((asset) =>
-    `${asset.name} ${asset.category}`.toLowerCase().includes(search),
-  );
-  thumbnailObserver.disconnect();
-  const images: HTMLImageElement[] = [];
-  const fragment = document.createDocumentFragment();
-  for (const asset of matches) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.draggable = true;
-    button.setAttribute("aria-label", `Place ${asset.name}`);
-    button.setAttribute("aria-pressed", String(asset.id === placing?.id));
-    button.dataset.assetId = asset.id;
-    const preview = document.createElement("span");
-    preview.className = "asset-preview";
-    preview.dataset.thumbnail = "loading";
-    preview.setAttribute("aria-hidden", "true");
-    const image = document.createElement("img");
-    image.alt = "";
-    image.draggable = false;
-    image.dataset.assetId = asset.id;
-    preview.append(image);
-    images.push(image);
-    const label = document.createElement("span");
-    label.className = "asset-label";
-    const name = document.createElement("span");
-    name.className = "asset-name";
-    name.textContent = asset.name;
-    const category = document.createElement("span");
-    category.className = "asset-category";
-    category.textContent = asset.category;
-    label.append(name, category);
-    const plus = document.createElement("span");
-    plus.className = "asset-plus";
-    plus.textContent = "+";
-    plus.setAttribute("aria-hidden", "true");
-    button.append(preview, label, plus);
-    button.addEventListener("click", () => beginPlacement(asset));
-    button.addEventListener("dragstart", (event) => {
-      event.dataTransfer?.setData("application/x-frutiger-asset", asset.id);
-      if (event.dataTransfer) event.dataTransfer.effectAllowed = "copy";
-    });
-    fragment.append(button);
-  }
-  if (matches.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "No matching assets.";
-    fragment.append(empty);
-  }
-  ui.assets.replaceChildren(fragment);
-  for (const image of images) thumbnailObserver.observe(image);
-}
-
 function refresh() {
   if (!selectedObject()) selectedId = undefined;
   const current = history.current;
@@ -372,29 +305,46 @@ async function updateObject(id: string, changes: Partial<SceneObject>) {
   });
 }
 
-function updateTransform(key: TransformProperty, index: number, value: number) {
+function updateTransform(key: TransformProperty, index: number, value: number, edit: NumericEdit) {
+  if (pending || playRuntime || !runtime) return;
   const object = selectedObject();
   if (!object) return;
-  const next = [...object[key]] as Vector3Tuple;
-  if (!Number.isFinite(value) || (key === "scale" && value <= 0)) {
-    inspector.setObject(object);
-    feedback(key === "scale" ? "Scale values must be positive." : "Enter a finite transform value.", true);
+  if (key === "position" && index === 1 && object.conformToTerrain) return;
+  const before = history.current;
+  const valid = Number.isFinite(value) && (key !== "scale" || value > 0);
+  if (edit === "cancel" || !valid || object[key][index] === value) {
+    runtime.applyTransforms(before);
+    const fittedY = runtime.objects.get(object.id)?.position.y;
+    if (edit === "preview") inspector.setFittedHeight(fittedY);
+    else inspector.setObject(object, fittedY);
+    if (!valid && edit === "commit") feedback(key === "scale" ? "Scale values must be positive." : "Enter a finite transform value.", true);
     return;
   }
+  const next = [...object[key]] as Vector3Tuple;
   next[index] = value;
+  if (edit === "preview") {
+    runtime.applyTransforms({ ...before, objects: before.objects.map((entry) =>
+      entry.id === object.id ? { ...entry, [key]: next } : entry) });
+    inspector.setFittedHeight(runtime.objects.get(object.id)?.position.y);
+    return;
+  }
   void runEdit(() => updateObject(object.id, { [key]: next }));
 }
 
-function updateEnvironment(key: keyof EnvironmentSettings, value: string | number, persist: boolean) {
+function updateEnvironment(key: keyof EnvironmentSettings, value: string | number, edit: NumericEdit) {
   if (pending || playRuntime) return;
   const previous = history.current;
-  if (persist && previous.environment[key] === value) return;
+  if (edit === "cancel" || previous.environment[key] === value) {
+    runtime?.setEnvironment(previous.environment);
+    if (edit !== "preview") inspector.setEnvironment(previous.environment);
+    return;
+  }
   const edited = {
     ...previous,
     environmentPreset: undefined,
     environment: { ...previous.environment, [key]: value },
   };
-  if (persist) {
+  if (edit === "commit") {
     void runEdit(async () => {
       try {
         await commit(edited);
@@ -491,7 +441,7 @@ function setupGizmo(view: GameRuntime) {
 
 function beginPlacement(asset: AssetRecord) {
   placing = asset;
-  updateAssetSelection();
+  assetPicker.setPlacement(asset.id);
   select(undefined);
   ui.viewport.classList.add("placing");
   ui.hint.textContent = `Click the viewport to place ${asset.name}. Esc cancels.`;
@@ -500,15 +450,9 @@ function beginPlacement(asset: AssetRecord) {
 
 function cancelPlacement() {
   placing = undefined;
-  updateAssetSelection();
+  assetPicker.setPlacement();
   ui.viewport.classList.remove("placing");
   ui.hint.hidden = true;
-}
-
-function updateAssetSelection() {
-  for (const button of ui.assets.querySelectorAll("button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.assetId === placing?.id));
-  }
 }
 
 function workspaceHit(x: number, y: number) {
@@ -743,7 +687,7 @@ async function togglePlay() {
       backend: runtime.backend === "webgl2" ? "webgl" : "auto",
     });
     playRuntime.focusViewport();
-    ui.hint.textContent = "WASD or arrows to move. Drag to look. Esc returns to editing.";
+    ui.hint.textContent = "WASD or arrows to walk. Shift to run. Drag to orbit. Scroll to zoom. Esc to edit.";
     ui.hint.hidden = false;
     updateModeLabels();
     feedback("Playing a copy of the scene.");
@@ -767,7 +711,6 @@ function setupActions() {
       feedback(formatError(detail), true);
     });
   }
-  ui.assetSearch.addEventListener("input", renderAssets);
   ui.snap.addEventListener("change", setSnap);
   for (const active of transformModes) ui[active].addEventListener("click", () => setMode(active));
   ui.objectName.addEventListener("change", () => {
@@ -820,6 +763,7 @@ function setupActions() {
   ui.export.addEventListener("click", () => void runEdit(exportFile));
   window.addEventListener("keydown", (event) => {
     if (pending || !runtime) return;
+    if (document.documentElement.classList.contains("scrubbing-number")) return;
     if (playRuntime) {
       if (event.key === "Escape" && !document.pointerLockElement) void runEdit(togglePlay);
       return;
@@ -854,8 +798,7 @@ function setupActions() {
   });
   window.addEventListener("pagehide", (event) => {
     if (event.persisted) return;
-    thumbnailObserver.disconnect();
-    thumbnails.dispose();
+    assetPicker.dispose();
     gizmo?.dispose();
     grid?.dispose();
     playRuntime?.dispose();
@@ -865,7 +808,6 @@ function setupActions() {
 
 async function start() {
   setupActions();
-  renderAssets();
   refresh();
   try {
     const backend = new URLSearchParams(location.search).get("backend") === "webgl" ? "webgl" : "auto";

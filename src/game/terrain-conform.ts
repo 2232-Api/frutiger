@@ -89,6 +89,15 @@ class TerrainSurface {
   }
 }
 
+function surfaceHeight(surfaces: TerrainSurface[], x: number, z: number): number | undefined {
+  let height: number | undefined;
+  for (const surface of surfaces) {
+    const next = surface.heightAt(x, z);
+    if (next !== undefined && (height === undefined || next > height)) height = next;
+  }
+  return height;
+}
+
 class InstanceFit {
   private readonly anchors: TerrainAnchor[];
   private readonly originals = new Map<InstancedMesh, Float32Array>();
@@ -146,6 +155,22 @@ export class TerrainConformer {
   private readonly surfaces = new WeakMap<Mesh, { matrix: Matrix4; surface: TerrainSurface }>();
   private readonly instanceFits = new WeakMap<Object3D, InstanceFit>();
   private activeFits = new Set<InstanceFit>();
+  private ground: TerrainSurface[] = [];
+  private water: TerrainSurface[] = [];
+
+  updatePlayerSurfaces(world: Object3D, mounted: ReadonlyMap<string, MountedObject>): void {
+    world.updateMatrixWorld(true);
+    this.ground = [];
+    this.water = [];
+    for (const { art, asset } of mounted.values()) {
+      if (asset.terrainSurface || asset.id === 'garden-walkway') this.collectSurfaces(art, this.ground);
+      if (asset.id === 'clearwater-pond') this.collectSurfaces(art, this.water);
+    }
+  }
+
+  groundHeight = (x: number, z: number): number | undefined => surfaceHeight(this.ground, x, z);
+
+  waterHeight = (x: number, z: number): number | undefined => surfaceHeight(this.water, x, z);
 
   apply(world: Object3D, authored: SceneObject[], mounted: ReadonlyMap<string, MountedObject>): void {
     const enabled = new Map<Object3D, Object3D>();
@@ -166,24 +191,9 @@ export class TerrainConformer {
       let parent = model.root.parent;
       while (parent && !enabled.has(parent)) parent = parent.parent;
       if (parent) continue; // A target may not depend on terrain it carries with it.
-      model.art.traverse((mesh) => {
-        if (!(mesh instanceof Mesh) || mesh instanceof InstancedMesh) return;
-        let cached = this.surfaces.get(mesh);
-        if (!cached?.matrix.equals(mesh.matrixWorld)) {
-          cached = { matrix: mesh.matrixWorld.clone(), surface: new TerrainSurface(mesh) };
-          this.surfaces.set(mesh, cached);
-        }
-        surfaces.push(cached.surface);
-      });
+      this.collectSurfaces(model.art, surfaces);
     }
-    const heightAt = (x: number, z: number) => {
-      let height: number | undefined;
-      for (const surface of surfaces) {
-        const next = surface.heightAt(x, z);
-        if (next !== undefined && (height === undefined || next > height)) height = next;
-      }
-      return height;
-    };
+    const heightAt = (x: number, z: number) => surfaceHeight(surfaces, x, z);
 
     const nextFits = new Set<InstanceFit>();
     const pivot = new Vector3();
@@ -218,5 +228,17 @@ export class TerrainConformer {
     });
     for (const fit of this.activeFits) if (!nextFits.has(fit)) fit.restore();
     this.activeFits = nextFits;
+  }
+
+  private collectSurfaces(art: Object3D, surfaces: TerrainSurface[]): void {
+    art.traverse((mesh) => {
+      if (!(mesh instanceof Mesh) || mesh instanceof InstancedMesh) return;
+      let cached = this.surfaces.get(mesh);
+      if (!cached?.matrix.equals(mesh.matrixWorld)) {
+        cached = { matrix: mesh.matrixWorld.clone(), surface: new TerrainSurface(mesh) };
+        this.surfaces.set(mesh, cached);
+      }
+      surfaces.push(cached.surface);
+    });
   }
 }

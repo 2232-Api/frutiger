@@ -101,7 +101,7 @@
       "id": "floating-bubbles",
       "name": "Floating bubbles",
       "kind": "procedural",
-      "category": "Atmosphere",
+      "category": "Aerial",
       "source": "src/game/visual/water.ts",
       "creator": "Frutiger project",
       "license": "Original project asset",
@@ -111,12 +111,22 @@
       "id": "luma-chime",
       "name": "Luma path light",
       "kind": "glb",
-      "category": "Lighting",
+      "category": "Decor",
       "source": "tools/blender/build_assets.py",
       "creator": "Frutiger project",
       "license": "Original project asset",
       "status": "approved",
       "path": "game-assets/luma-chime.glb"
+    }
+  ],
+  "runtimeAssets": [
+    {
+      "id": "aqua-player",
+      "name": "Aqua player",
+      "source": "src/game/visual/avatar.ts",
+      "creator": "Frutiger project",
+      "license": "Original project asset",
+      "attribution": "Original procedural model using the user-supplied glossy blue person icon as a visual reference."
     }
   ]
 }

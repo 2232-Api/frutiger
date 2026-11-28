@@ -6,6 +6,7 @@ export interface FrameState {
   backend: string;
   camera: number[];
   objectCount: number;
+  player?: { position: number[]; heading: number; gaitPhase: number };
 }
 
 interface RuntimeHarness {
